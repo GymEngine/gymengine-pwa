@@ -14,11 +14,7 @@ function MembershipCard({ plan, daysLeft, endDate }) {
         <StatusBadge daysLeft={daysLeft} />
       </div>
 
-      <button
-        type="button"
-        onClick={() => setShowDetails(!showDetails)}
-        className="mt-4 rounded-full bg-accent-400 px-4 py-2 text-sm font-bold text-slate-900 transition active:scale-95"
-      >
+      <button type="button" onClick={() => setShowDetails(!showDetails)} className="mt-4 rounded-full bg-accent-400 px-4 py-2 text-sm font-bold text-slate-900 transition active:scale-95">
         {showDetails ? 'Ocultar detalles' : 'Ver detalles'}
       </button>
 
@@ -28,6 +24,8 @@ function MembershipCard({ plan, daysLeft, endDate }) {
           {' · '}Vence: {endDate}
         </p>
       )}
+
+      {(showDetails && (daysLeft <= 0)) && (<p>Renueva tu plan</p>)}
     </article>
   )
 }

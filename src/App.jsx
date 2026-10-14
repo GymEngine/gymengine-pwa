@@ -10,6 +10,8 @@ function App() {
         <MembershipCard plan="Plan Mensual" daysLeft={21} endDate="2 nov 2026" />
         <MembershipCard plan="Plan Trimestral" daysLeft={5} endDate="17 oct 2026" />
         <MembershipCard plan="Plan Anual" daysLeft={-3} endDate="9 oct 2026" />
+        <MembershipCard plan="Pase diario" daysLeft={1} endDate="9 oct 2026" />
+        <MembershipCard plan="Pase diario" daysLeft={0} endDate="9 oct 2026" />
       </div>
     </main>
   )
