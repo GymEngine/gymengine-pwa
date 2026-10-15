@@ -1,4 +1,5 @@
 import MembershipCard from '../../components/MembershipCard'
+import { Link } from 'react-router'
 
 function Inicio() {
   return (
@@ -13,6 +14,14 @@ function Inicio() {
         <MembershipCard plan="Pase diario" daysLeft={1} endDate="9 oct 2026" />
         <MembershipCard plan="Pase diario" daysLeft={0} endDate="9 oct 2026" />
       </div>
+
+      <Link to="/Clases" className='mt-6 inline-block rounded-full bg-accent-400 px-5 py-3 text-sm font-bold text-slate-900 transition active:scale-95'>
+      Reservar una clase
+      </Link>
+
+      <Link to="/notificaciones" className="mt-6 inline-block rounded-full bg-accent-400 px-5 py-3 text-sm font-bold text-slate-900 transition active:scale-95">
+        Ver notificaciones
+      </Link>
     </main>
   )
 }

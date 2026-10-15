@@ -16,16 +16,11 @@ function Bienvenida() {
       </div>
 
       <div className="space-y-3">
-        <Link
-          to="/registro"
-          className="block rounded-full bg-brand-600 px-6 py-4 text-center font-bold text-white transition active:scale-95"
-        >
+        <Link to="/registro" className="block rounded-full bg-brand-600 px-6 py-4 text-center font-bold text-white transition active:scale-95">
           Crear cuenta
         </Link>
-        <Link
-          to="/login"
-          className="block rounded-full bg-white px-6 py-4 text-center font-bold text-brand-700 ring-1 ring-brand-100 transition active:scale-95"
-        >
+        
+        <Link to="/login" className="block rounded-full bg-white px-6 py-4 text-center font-bold text-brand-700 ring-1 ring-brand-100 transition active:scale-95">
           Ya tengo cuenta
         </Link>
       </div>
