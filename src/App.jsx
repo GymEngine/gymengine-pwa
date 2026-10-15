@@ -1,19 +1,41 @@
-import MembershipCard from './components/MembershipCard'
+import { BrowserRouter, Routes, Route } from 'react-router'
+import AppShell from './layouts/AppShell'
+import Bienvenida from './pages/auth/Bienvenida'
+import Login from './pages/auth/Login'
+import Registro from './pages/auth/Registro'
+import Inicio from './pages/inicio/Inicio'
+import Notificaciones from './pages/inicio/Notificaciones'
+import Clases from './pages/clases/Clases'
+import Rutina from './pages/rutina/Rutina'
+import Progreso from './pages/progreso/Progreso'
+import Perfil from './pages/perfil/Perfil'
+import EditarPerfil from './pages/perfil/EditarPerfil'
+import NotFound from './pages/NotFound'
 
 function App() {
   return (
-    <main className="mx-auto min-h-dvh max-w-md px-4 py-8">
-      <h1 className="text-2xl font-extrabold">Hola 👋</h1>
-      <p className="mt-1 text-slate-500">Así se ve tu membresía hoy</p>
+    <BrowserRouter>
+      <Routes>
+        {/* Pantallas públicas: sin barra inferior */}
+        <Route path="/" element={<Bienvenida />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/registro" element={<Registro />} />
+        <Route path='/notificaciones' element={<Notificaciones />} />
 
-      <div className="mt-6 space-y-4">
-        <MembershipCard plan="Plan Mensual" daysLeft={21} endDate="2 nov 2026" />
-        <MembershipCard plan="Plan Trimestral" daysLeft={5} endDate="17 oct 2026" />
-        <MembershipCard plan="Plan Anual" daysLeft={-3} endDate="9 oct 2026" />
-        <MembershipCard plan="Pase diario" daysLeft={1} endDate="9 oct 2026" />
-        <MembershipCard plan="Pase diario" daysLeft={0} endDate="9 oct 2026" />
-      </div>
-    </main>
+        {/* Pantallas privadas: comparten el layout con barra inferior */}
+        <Route element={<AppShell />}>
+          <Route path="/inicio" element={<Inicio />} />
+          <Route path="/clases" element={<Clases />} />
+          <Route path="/rutina" element={<Rutina />} />
+          <Route path="/progreso" element={<Progreso />} />
+          <Route path="/perfil" element={<Perfil />} />
+          <Route path="/perfil/editar" element={<EditarPerfil />} />
+        </Route>
+
+        {/* Cualquier otra ruta */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
   )
 }
 
