@@ -1,16 +1,26 @@
 import { BrowserRouter, Routes, Route } from 'react-router'
 import AppShell from './layouts/AppShell'
-import Bienvenida from './pages/auth/Bienvenida'
-import Login from './pages/auth/Login'
-import Registro from './pages/auth/Registro'
-import Inicio from './pages/inicio/Inicio'
-import Notificaciones from './pages/inicio/Notificaciones'
-import Clases from './pages/clases/Clases'
-import Rutina from './pages/rutina/Rutina'
-import Progreso from './pages/progreso/Progreso'
-import Perfil from './pages/perfil/Perfil'
-import EditarPerfil from './pages/perfil/EditarPerfil'
-import NotFound from './pages/NotFound'
+
+// Módulo 1: Autenticación y Perfil
+import Bienvenida from './pages/mod_1_auth/auth/Bienvenida'
+import Login from './pages/mod_1_auth/auth/Login'
+import Registro from './pages/mod_1_auth/auth/Registro'
+import Perfil from "./pages/mod_1_auth/auth/perfil/Perfil";
+import EditarPerfil from "./pages/mod_1_auth/auth/perfil/EditarPerfil";
+
+// Módulo 2: Catálogos
+import Clases from './pages/mod_2_catalogs/clases/Clases'
+
+// Módulo 3: Rutinas
+import Rutina from './pages/mod_3_routines/rutina/Rutina'
+
+// Módulo 4: Entrenamientos (Inicio y Progreso)
+import Notificaciones from './pages/mod_4_workouts/inicio/Notificaciones'
+import Inicio from './pages/mod_4_workouts/inicio/Inicio'
+import Progreso from './pages/mod_4_workouts/inicio/progreso/Progreso'
+
+// Módulo 5: Analíticas y Otros
+import NotFound from './pages/mod_5_analytics/NotFound'
 
 function App() {
   return (

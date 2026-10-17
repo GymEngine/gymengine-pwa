@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import PagePlaceholder from '../../components/PagePlaceholder'
+import PagePlaceholder from '../../../../components/PagePlaceholder'
 
 function EditarPerfil() {
   return (
