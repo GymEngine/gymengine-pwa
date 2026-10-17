@@ -1,4 +1,4 @@
-import PagePlaceholder from '../../components/PagePlaceholder'
+import PagePlaceholder from '../../../../components/PagePlaceholder'
 import { Link } from 'react-router'
 
 function Perfil() {

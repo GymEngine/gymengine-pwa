@@ -1,4 +1,4 @@
-import MembershipCard from '../../components/MembershipCard'
+import MembershipCard from '../../../components/MembershipCard'
 import { Link } from 'react-router'
 
 function Inicio() {
