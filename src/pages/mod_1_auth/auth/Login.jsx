@@ -1,23 +1,104 @@
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import AuthLayout from '../../../layouts/AuthLayout'
+import FormField from '../../../components/FormField'
+import SubmitButton from '../../../components/SubmitButton'
+import { validateLogin } from '../../../lib/validators'
+import { login } from '../../../services/auth'
 
 function Login() {
-  return (
-    <main className="mx-auto min-h-dvh max-w-md px-6 py-10">
-      <h1 className="text-3xl font-extrabold">Inicia sesión</h1>
-      <p className="mt-2 text-slate-500">
-        El formulario real lo haremos en la próxima lección.
-      </p>
+  const navigate = useNavigate()
 
-      <Link
-        to="/inicio"
-        className="mt-8 block rounded-full bg-brand-600 px-6 py-4 text-center font-bold text-white transition active:scale-95"
-      >
-        Entrar (simulado)
-      </Link>
-      <Link to="/" className="mt-4 block text-center text-sm font-semibold text-brand-700">
-        Volver
-      </Link>
-    </main>
+  const [values, setValues] = useState({ email: '', password: '' })
+  const [errors, setErrors] = useState({})
+  const [serverError, setServerError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+
+  function handleChange(event) {
+    const { name, value } = event.target
+    setValues({ ...values, [name]: value })
+    setErrors({ ...errors, [name]: undefined })
+    setServerError('')
+  }
+
+
+
+  async function handleSubmit(event) {
+    event.preventDefault()
+
+    const newErrors = validateLogin(values)
+    setErrors(newErrors)
+    if (Object.keys(newErrors).length > 0) return
+
+    setIsLoading(true)
+    try {
+      await login(values.email, values.password)
+      navigate('/inicio', { replace: true })
+    } catch (error) {
+      setServerError(error.message)
+      setIsLoading(false)
+    }
+  }
+
+
+
+  function handleBlur(e) {
+    const { name } = e.target
+    const fieldErrors = validateLogin(values)
+    setErrors({ ...errors, [name]: fieldErrors[name]})
+    
+  }
+
+  return (
+    <AuthLayout title="Inicia sesión" subtitle="Qué bueno verte de nuevo 💪">
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        {serverError && (
+          <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            {serverError}
+          </div>
+        )}
+
+        <FormField
+          label="Correo electrónico"
+          name="email"
+          type="email"
+          value={values.email}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={errors.email}
+          placeholder="nombre@correo.com"
+          autoComplete="email"
+          inputMode="email"
+        />
+
+        <FormField
+          label="Contraseña"
+          name="password"
+          type="password"
+          value={values.password}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={errors.password}
+          placeholder="Tu contraseña"
+          autoComplete="current-password"
+        />
+
+        <div className="text-right">
+          <Link to="/recuperar" className="text-sm font-semibold text-brand-700">
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
+
+        <SubmitButton isLoading={isLoading} text={'Entrando...'}>Entrar</SubmitButton>
+      </form>
+
+      <p className="mt-6 text-center text-sm text-slate-500">
+        ¿Aún no tienes cuenta?{' '}
+        <Link to="/registro" className="font-bold text-brand-700">
+          Crear cuenta
+        </Link>
+      </p>
+    </AuthLayout>
   )
 }
 

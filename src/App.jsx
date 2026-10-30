@@ -22,6 +22,8 @@ import Progreso from './pages/mod_4_workouts/inicio/progreso/Progreso'
 // Módulo 5: Analíticas y Otros
 import NotFound from './pages/mod_5_analytics/NotFound'
 
+import Recuperar from './pages/mod_1_auth/auth/Recuperar'
+
 function App() {
   return (
     <BrowserRouter>
@@ -31,6 +33,7 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/registro" element={<Registro />} />
         <Route path='/notificaciones' element={<Notificaciones />} />
+        <Route path='/recuperar' element={<Recuperar />} />
 
         {/* Pantallas privadas: comparten el layout con barra inferior */}
         <Route element={<AppShell />}>
