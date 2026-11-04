@@ -1,13 +1,17 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useNavigate, useLocation } from 'react-router'
 import AuthLayout from '../../../layouts/AuthLayout'
 import FormField from '../../../components/FormField'
 import SubmitButton from '../../../components/SubmitButton'
 import { validateLogin } from '../../../lib/validators'
-import { login } from '../../../services/auth'
+import { useAuth } from '../../../hooks/useAuth' 
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useAuth()
+
+  const from = location.state?.from?.pathname ?? '/inicio'
 
   const [values, setValues] = useState({ email: '', password: '' })
   const [errors, setErrors] = useState({})
@@ -33,7 +37,7 @@ function Login() {
     setIsLoading(true)
     try {
       await login(values.email, values.password)
-      navigate('/inicio', { replace: true })
+      navigate(from, { replace: true })
     } catch (error) {
       setServerError(error.message)
       setIsLoading(false)
