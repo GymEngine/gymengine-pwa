@@ -25,7 +25,12 @@ import NotFound from './pages/mod_5_analytics/NotFound'
 import Recuperar from './pages/mod_1_auth/auth/Recuperar'
 
 import AuthProvider from './context/AuthProvider'
-import RequireAuth from './components/RequireAuth'
+
+
+import RequireAuth from './components/RequireAuth' //verifica si el usuario esta autenticado antes de renderizar los componentes hijos
+import GuestOnly from './components/GuestOnly' //verifica si el usuario esta autenticado antes de renderizar los componentes hisjos
+
+
 
 function App() {
   return (
@@ -33,14 +38,18 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Pantallas públicas: sin barra inferior */}
+          <Route element={<GuestOnly />} > {/* verifica si el usuario esta autentificado*/}
+            <Route path="/login" element={<Login />} />
+            <Route path="/registro" element={<Registro />} />
+          </Route>
+
           <Route path="/" element={<Bienvenida />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/registro" element={<Registro />} />
           <Route path='/recuperar' element={<Recuperar />} />
 
           {/* Pantallas privadas: comparten el layout con barra inferior */}
           <Route element={<RequireAuth />}> {/* verifica si el usuarios esta autentificado*/}
             <Route path='/notificaciones' element={<Notificaciones />} />
+
             <Route element={<AppShell />}>
               <Route path="/inicio" element={<Inicio />} />
               <Route path="/clases" element={<Clases />} />
