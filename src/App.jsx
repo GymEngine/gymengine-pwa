@@ -24,30 +24,38 @@ import NotFound from './pages/mod_5_analytics/NotFound'
 
 import Recuperar from './pages/mod_1_auth/auth/Recuperar'
 
+import AuthProvider from './context/AuthProvider'
+import RequireAuth from './components/RequireAuth'
+
 function App() {
   return (
     <BrowserRouter>
-      <Routes>
-        {/* Pantallas públicas: sin barra inferior */}
-        <Route path="/" element={<Bienvenida />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Registro />} />
-        <Route path='/notificaciones' element={<Notificaciones />} />
-        <Route path='/recuperar' element={<Recuperar />} />
+      <AuthProvider>
+        <Routes>
+          {/* Pantallas públicas: sin barra inferior */}
+          <Route path="/" element={<Bienvenida />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Registro />} />
+          <Route path='/recuperar' element={<Recuperar />} />
 
-        {/* Pantallas privadas: comparten el layout con barra inferior */}
-        <Route element={<AppShell />}>
-          <Route path="/inicio" element={<Inicio />} />
-          <Route path="/clases" element={<Clases />} />
-          <Route path="/rutina" element={<Rutina />} />
-          <Route path="/progreso" element={<Progreso />} />
-          <Route path="/perfil" element={<Perfil />} />
-          <Route path="/perfil/editar" element={<EditarPerfil />} />
-        </Route>
+          {/* Pantallas privadas: comparten el layout con barra inferior */}
+          <Route element={<RequireAuth />}> {/* verifica si el usuarios esta autentificado*/}
+            <Route path='/notificaciones' element={<Notificaciones />} />
+            <Route element={<AppShell />}>
+              <Route path="/inicio" element={<Inicio />} />
+              <Route path="/clases" element={<Clases />} />
+              <Route path="/rutina" element={<Rutina />} />
+              <Route path="/progreso" element={<Progreso />} />
+              <Route path="/perfil" element={<Perfil />} />
+              <Route path="/perfil/editar" element={<EditarPerfil />} />
+            </Route>
+          </Route>
+          
 
-        {/* Cualquier otra ruta */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+          {/* Cualquier otra ruta */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </AuthProvider>
     </BrowserRouter>
   )
 }

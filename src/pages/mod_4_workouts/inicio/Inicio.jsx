@@ -1,10 +1,13 @@
 import MembershipCard from '../../../components/MembershipCard'
 import { Link } from 'react-router'
+import { useAuth } from '../../../hooks/useAuth'
 
 function Inicio() {
+  const { user } = useAuth()
+
   return (
     <main className="mx-auto min-h-dvh max-w-md px-4 py-8">
-      <h1 className="text-2xl font-extrabold">Hola Usuario</h1>
+      <h1 className="text-2xl font-extrabold">Hola, {user.firstName} 👋</h1>
       <p className="mt-1 text-slate-500">Así se ve tu membresía hoy</p>
 
       <div className="mt-6 space-y-4">

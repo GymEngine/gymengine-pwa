@@ -4,7 +4,7 @@ import AuthLayout from '../../../layouts/AuthLayout'
 import FormField from '../../../components/FormField'
 import SubmitButton from '../../../components/SubmitButton'
 import { validateRegister } from '../../../lib/validators'
-import { register } from '../../../services/auth'
+import { useAuth } from '../../../hooks/useAuth'  
 import PasswordStrength from '../../../components/PasswordStrength'
 
 const initialValues = {
@@ -18,6 +18,7 @@ const initialValues = {
 
 function Registro() {
   const navigate = useNavigate()
+  const { register } = useAuth()
 
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
