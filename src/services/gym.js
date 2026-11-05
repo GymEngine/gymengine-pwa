@@ -2,7 +2,7 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const SIMULATE_ERROR = false
 
-function dateFromToday(days) {
+function dateFromToday(days) { 
   const date = new Date()
   date.setDate(date.getDate() + days)
   const month = String(date.getMonth() + 1).padStart(2, '0')

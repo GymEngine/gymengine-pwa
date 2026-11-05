@@ -19,6 +19,8 @@ import Notificaciones from './pages/mod_4_workouts/inicio/Notificaciones'
 import Inicio from './pages/mod_4_workouts/inicio/Inicio'
 import Progreso from './pages/mod_4_workouts/inicio/progreso/Progreso'
 
+import Qr from './pages/mod_1_auth/auth/Qr'
+
 // Módulo 5: Analíticas y Otros
 import NotFound from './pages/mod_5_analytics/NotFound'
 
@@ -49,6 +51,7 @@ function App() {
           {/* Pantallas privadas: comparten el layout con barra inferior */}
           <Route element={<RequireAuth />}> {/* verifica si el usuarios esta autentificado*/}
             <Route path='/notificaciones' element={<Notificaciones />} />
+            <Route path='/qr' element={<Qr />} />
 
             <Route element={<AppShell />}>
               <Route path="/inicio" element={<Inicio />} />
