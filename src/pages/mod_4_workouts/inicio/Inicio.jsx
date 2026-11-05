@@ -1,107 +1,88 @@
 import { Link } from 'react-router'
-import { Bell, CalendarPlus, Ruler, QrCode } from 'lucide-react'
+import { useCallback, useState} from 'react'
+import { Bell, CalendarPlus, Ruler, RefreshCw, ArrowDown } from 'lucide-react'
 import { useAuth } from '../../../hooks/useAuth'
-import { useHomeData } from '../../../hooks/useHomeData'
-import { daysUntil, formatDate, formatLongDate } from '../../../lib/dates'
-import MembershipCard from '../../../components/MembershipCard'
-import ExpiryNotice from '../../../components/ExpiryNotice'
-import NextClassCard from '../../../components/NextClassCard'
-import TodayRoutineCard from '../../../components/TodayRoutineCard'
-import EmptyCard from '../../../components/EmptyCard'
-import ErrorState from '../../../components/ErrorState'
-import InicioSkeleton from './InicioSkeleton'
+import { formatLongDate } from '../../../lib/dates'
+import MembershipSection from './MembershipSection'
+import NextClassSection from './NextClassSection'
+import RoutineSection from './RoutineSection'
+import { usePullToRefresh } from '../../../hooks/usePullToRefresh' // refrescar las secciones de la página al hacer pull down
 
 const quickActions = [
   { to: '/clases', label: 'Reservar clase', icon: CalendarPlus },
   { to: '/progreso', label: 'Registrar medidas', icon: Ruler },
-  { to: '/qr', label: 'Registrar asistencia', icon: QrCode },
-
 ]
-
-function HomeContent({ data }) {
-  const { membership, nextClass, todayRoutine } = data
-  const daysLeft = membership ? daysUntil(membership.endDate) : null
-
-  return (
-    <div className="mt-6 space-y-6">
-      <section>
-        {membership ? (
-          <>
-            <MembershipCard
-              plan={membership.plan}
-              daysLeft={daysLeft}
-              endDate={formatDate(membership.endDate)}
-            />
-            <ExpiryNotice daysLeft={daysLeft} />
-          </>
-        ) : (
-          <EmptyCard
-            message="Aún no tienes una membresía activa"
-            actionLabel="Elegir un plan"
-            to="/perfil"
-          />
-        )}
-      </section>
-
-      <section className="grid grid-cols-2 gap-3">
-        {quickActions.map(({ to, label, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className="flex flex-col items-start gap-2 rounded-2xl bg-accent-400 p-4 font-bold text-slate-900 transition active:scale-95"
-          >
-            <Icon size={22} />
-            {label}
-          </Link>
-        ))}
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-lg font-extrabold">Próxima clase</h2>
-        {nextClass ? (
-          <NextClassCard nextClass={nextClass} />
-        ) : (
-          <EmptyCard message="No tienes clases reservadas" actionLabel="Reservar una clase" to="/clases" />
-        )}
-      </section>
-
-      <section>
-        <h2 className="mb-3 text-lg font-extrabold">Rutina de hoy</h2>
-        {todayRoutine ? (
-          <TodayRoutineCard routine={todayRoutine} />
-        ) : (
-          <EmptyCard message="Hoy no tienes una rutina asignada" />
-        )}
-      </section>
-    </div>
-  )
-}
 
 function Inicio() {
   const { user } = useAuth()
-  const { data, error, isLoading, reload } = useHomeData(user.id)
+  const [refreshKey, setRefreshKey] = useState(0)
 
-  const hourNow = new Date().getHours() // obtenemos la hora actual del sistema
-  const hello = hourNow < 12 ? 'Buenos días' : hourNow < 18 ? 'Buenas tardes' : 'Buenas noches' // determinamos el saludo según la hora del día
+  const handleRefresh = useCallback(() => {
+    setRefreshKey((key) => key + 1)
+  }, [])
+
+  const { distance, isPulling, isReady } = usePullToRefresh(handleRefresh)
 
   return (
     <>
+      <div
+        aria-hidden="true"
+        style={{ height: distance }}
+        className={`flex items-end justify-center overflow-hidden text-sm font-semibold text-brand-700 ${
+          isPulling ? '' : 'transition-[height] duration-200'
+        }`}
+      >
+        <span className="flex items-center gap-2 pb-2">
+          <ArrowDown size={16} className={`transition-transform ${isReady ? 'rotate-180' : ''}`} />
+          {isReady ? 'Suelta para actualizar' : 'Desliza para actualizar'}
+        </span>
+      </div>
+
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">{hello}, {user.firstName} 👋</h1>
+          <h1 className="text-2xl font-extrabold">Hola, {user.firstName} 👋</h1>
           <p className="mt-1 text-slate-500 first-letter:uppercase">{formatLongDate()}</p>
         </div>
-        <Link
-          to="/notificaciones"
-          aria-label="Notificaciones"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-brand-100 transition active:scale-95">
-          <Bell size={22} />
-        </Link>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={handleRefresh}
+            aria-label="Actualizar"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-brand-100 transition active:scale-95"
+          >
+            <RefreshCw size={20} />
+          </button>
+          <Link
+            to="/notificaciones"
+            aria-label="Notificaciones"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-700 ring-1 ring-brand-100 transition active:scale-95"
+          >
+            <Bell size={22} />
+          </Link>
+        </div>
       </header>
 
-      {isLoading && <InicioSkeleton />}
-      {!isLoading && error && <ErrorState message={error} onRetry={reload} />}
-      {!isLoading && !error && data && <HomeContent data={data} />}
+      <div className="mt-6 space-y-6">
+        <section>
+          <MembershipSection userId={user.id} refreshKey={refreshKey} />
+        </section>
+
+        <section className="grid grid-cols-2 gap-3">
+          {quickActions.map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              className="flex flex-col items-start gap-2 rounded-2xl bg-accent-400 p-4 font-bold text-slate-900 transition active:scale-95"
+            >
+              <Icon size={22} />
+              {label}
+            </Link>
+          ))}
+        </section>
+
+        <NextClassSection userId={user.id} refreshKey={refreshKey} />
+        <RoutineSection userId={user.id} refreshKey={refreshKey} />
+      </div>
     </>
   )
 }
