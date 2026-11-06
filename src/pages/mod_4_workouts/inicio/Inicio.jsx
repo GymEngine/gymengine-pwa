@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useCallback, useState} from 'react'
-import { Bell, CalendarPlus, Ruler, RefreshCw, ArrowDown } from 'lucide-react'
+import { Bell, CalendarPlus, Ruler, RefreshCw, ArrowDown, QrCode } from 'lucide-react'
 import { useAuth } from '../../../hooks/useAuth'
 import { formatLongDate } from '../../../lib/dates'
 import MembershipSection from './MembershipSection'
@@ -11,6 +11,7 @@ import { usePullToRefresh } from '../../../hooks/usePullToRefresh' // refrescar 
 const quickActions = [
   { to: '/clases', label: 'Reservar clase', icon: CalendarPlus },
   { to: '/progreso', label: 'Registrar medidas', icon: Ruler },
+  { to: '/qr', label: 'Registrar asistencia', icon: QrCode },
 ]
 
 function Inicio() {
@@ -22,6 +23,9 @@ function Inicio() {
   }, [])
 
   const { distance, isPulling, isReady } = usePullToRefresh(handleRefresh)
+
+  const hourNow = new Date().getHours()
+  const helloMessage = hourNow < 12 ? 'Buenos días' : hourNow < 18 ? 'Buenas tardes' : 'Buenas noches'
 
   return (
     <>
@@ -40,7 +44,7 @@ function Inicio() {
 
       <header className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold">Hola, {user.firstName} 👋</h1>
+          <h1 className="text-2xl font-extrabold">{helloMessage}, {user.firstName} 👋</h1>
           <p className="mt-1 text-slate-500 first-letter:uppercase">{formatLongDate()}</p>
         </div>
         <div className="flex gap-2">
