@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export function useAsync(asyncFn, refreshKey = 0) {
+export function useAsync(asyncFn, refreshKey = 0) { // hook personalizado para manejar operaciones asincronas y su estado (cargando, error, datos)
   const [data, setData] = useState(null)
   const [error, setError] = useState('')
   const [isLoading, setIsLoading] = useState(true)

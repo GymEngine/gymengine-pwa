@@ -22,9 +22,9 @@ function Inicio() {
     setRefreshKey((key) => key + 1)
   }, [])
 
-  const { distance, isPulling, isReady } = usePullToRefresh(handleRefresh)
+  const { distance, isPulling, isReady } = usePullToRefresh(handleRefresh) // hook personalizado para manejar el pull to refresh y actualizar la página al hacer pull down
 
-  const hourNow = new Date().getHours()
+  const hourNow = new Date().getHours() // obtener la hora actual para mostrar un mensaje de saludo adecuaso
   const helloMessage = hourNow < 12 ? 'Buenos días' : hourNow < 18 ? 'Buenas tardes' : 'Buenas noches'
 
   return (

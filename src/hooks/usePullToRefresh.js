@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 const THRESHOLD = 70
 const MAX_PULL = 110
 
-export function usePullToRefresh(onRefresh) {
+export function usePullToRefresh(onRefresh) { //hook personalizado para implementar la funcionalidad de "pull to refresh" en dispositivos móviles
   const [distance, setDistance] = useState(0)
   const [isPulling, setIsPulling] = useState(false)
   const startY = useRef(null)
