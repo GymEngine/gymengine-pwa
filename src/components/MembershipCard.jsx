@@ -20,7 +20,7 @@ function MembershipCard({ plan, daysLeft, endDate }) {
 
       {showDetails && (
         <p className="mt-4 text-sm text-brand-100">
-          {daysLeft > 0 ? `Te quedan ${daysLeft} días` : 'Tu membresía ya venció'}
+          {daysLeft > 0 ? `Te quedan ${daysLeft} días` : daysLeft === 0 ? 'Tu membresía vence hoy' :'Tu membresía ya venció'}
           {' · '}Vence: {endDate}
         </p>
       )}
