@@ -1,6 +1,6 @@
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const FAIL = { membership: false, nextClass: false, routine: false }
+const FAIL = { membership: false, routine: false }
 
 function dateFromToday(days) {
   const date = new Date()
@@ -10,12 +10,7 @@ function dateFromToday(days) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
-function dateTimeFromToday(days, hour) {
-  const date = new Date()
-  date.setDate(date.getDate() + days)
-  date.setHours(hour, 0, 0, 0)
-  return date.toISOString()
-}
+
 
 export async function getMembership(userId) {
   await wait(600)
@@ -24,17 +19,7 @@ export async function getMembership(userId) {
   return { plan: 'Plan Mensual', endDate: dateFromToday(21) }
 }
 
-export async function getNextClass(userId) {
-  await wait(1200)
-  if (FAIL.nextClass) throw new Error('No pudimos cargar tu próxima clase.')
-  if (userId !== 1) return null
-  return {
-    id: 10,
-    name: 'Spinning',
-    instructor: 'Carla Ruiz',
-    startsAt: dateTimeFromToday(1, 7),
-  }
-}
+
 
 export async function getTodayRoutine(userId) {
   await wait(1800)

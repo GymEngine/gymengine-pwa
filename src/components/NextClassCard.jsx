@@ -4,7 +4,7 @@ import { formatDayAndTime } from '../lib/dates'
 
 function NextClassCard({ nextClass }) {
   return (
-    <Link to="/clases" className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-1 ring-brand-100 transition active:scale-[0.98]">
+    <Link to={`/clases/${nextClass.id}`} className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-1 ring-brand-100 transition active:scale-[0.98]">
         
       <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
         <CalendarDays size={24} />
