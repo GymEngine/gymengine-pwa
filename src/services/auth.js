@@ -1,34 +1,44 @@
-// SERVICIO TEMPORAL: simula al servidor. En la lección de la API
-// reemplazaremos el contenido de estas funciones por llamadas reales a FastAPI.
+import { apiRequest } from './api'
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+export async function login(identificador, password) {
+  const tokenData = await apiRequest('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      identificador: identificador.trim(),
+      password,
+    }),
+  })
 
-export async function login(email, password) {
-  await wait(800)
+  localStorage.setItem('gymengine_token', tokenData.access_token)
 
-  if (email.trim().toLowerCase() !== 'demo@gym.com' || password !== 'Gym12345') {
-    throw new Error('Correo o contraseña incorrectos')
+  const me = await apiRequest('/auth/me')
+
+  return {
+    id: me.id,
+    firstName: me.nombres,
+    lastName: me.apellidos,
+    email: me.email,
+    rol: me.rol,
+    gimnasioId: me.gimnasio_id,
+    fechaVencimiento: me.fecha_vencimiento,
+    vigente: me.vigente,
   }
-
-  return { id: 1, firstName: 'Darki', email }
 }
 
 export async function register(data) {
-  await wait(800)
+  // En GymEngine las cuentas se crean en recepción y el socio las activa con su DNI/correo
+  await apiRequest('/auth/activar-cuenta', {
+    method: 'POST',
+    body: JSON.stringify({
+      identificador: (data.email || data.documento || '').trim(),
+      password: data.password,
+    }),
+  })
 
-  if (data.email.trim().toLowerCase() === 'demo@gym.com') {
-    throw new Error('Este correo ya está registrado')
-  }
-
-  return { id: 2, firstName: data.firstName, email: data.email }
+  return login(data.email || data.documento, data.password)
 }
-
 
 export async function requestPasswordReset(_email) {
-  await wait(800)
-
-  // Responde SIEMPRE igual, exista o no el correo: así nadie puede
-  // averiguar qué correos tienen cuenta. El servidor real enviará el
-  // enlace solo si el correo existe, pero la respuesta no lo revela.
   return { ok: true }
 }
+

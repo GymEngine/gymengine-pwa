@@ -3,6 +3,8 @@ import { AuthContext } from './AuthContext' // importa el contexto de autenticac
 import * as authService from '../services/auth' //simulacion de petición al servidor 
 import { loadSession, saveSession, clearSession } from '../lib/session' //Guarda, borra y guarda sesión en localstorage
 
+
+
 function AuthProvider({ children }) {
   const [user, setUser] = useState(loadSession) //inicializa el estado del usuario con la sesión cargada desde localStorage, si existe
   const [loggedOut, setLoggedOut] = useState(false)
@@ -21,14 +23,13 @@ function AuthProvider({ children }) {
     setLoggedOut(false)
   }
 
-  function logout() {
+function logout() {
     if (window.confirm('¿Estás seguro de que deseas cerrar sesión?')) {
-      clearSession() // borra la sesión de localStorage
+      localStorage.removeItem('gymengine_token')
+      clearSession()
       setUser(null)
       setLoggedOut(true)
-      //window.location.replace('/login')
     }
-    
   }
 
   return (
@@ -39,3 +40,4 @@ function AuthProvider({ children }) {
 }
 
 export default AuthProvider
+
