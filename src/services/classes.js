@@ -11,6 +11,11 @@ const STORAGE_KEY = 'gym-reservations'
 const CANCEL_LIMIT_HOURS = 2
 // Valor de ejemplo: con el backend real dependerá del plan del socio
 const WEEKLY_LIMIT = 3
+// SOLO PARA PRUEBAS: pon un tipo de clase (por ejemplo 'yoga') para simular que, justo cuando
+// el socio toca "Reservar", otra persona toma el último cupo. Déjalo en null para desactivarlo.
+const SIMULATE_RACE_TYPE = null
+// Sesiones donde "otra persona" ya tomó el último cupo (solo vive mientras la página está abierta)
+const racedSessionIds = new Set()
 
 export const CLASS_TYPES = [
   { key: 'spinning', name: 'Spinning' },
@@ -83,7 +88,7 @@ function buildSession(id) {
     description: template.description,
     durationMin: template.durationMin,
     capacity: template.capacity,
-    booked: template.booked,
+    booked: racedSessionIds.has(id) ? template.capacity : template.booked,
     startsAt: startsAt.toISOString(),
   }
 }
@@ -244,8 +249,9 @@ export async function reserveSession(userId, id) {
       `Solo puedes reservar ${WEEKLY_LIMIT} clases por semana, de lunes a domingo.`,
     )
   }
-  if (session.booked >= session.capacity) {
-    throw new ReservationError('FULL', 'La clase se llenó. Puedes unirte a la lista de espera.')
+  if (session.type === SIMULATE_RACE_TYPE) racedSessionIds.add(id)
+  if (session.booked >= session.capacity || racedSessionIds.has(id)) {
+    throw new ReservationError('FULL', 'Alguien tomó el último cupo antes que tú. Puedes unirte a la lista de espera.')
   }
 
   store[userId] = {
