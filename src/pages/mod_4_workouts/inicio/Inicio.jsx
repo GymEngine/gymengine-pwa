@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useCallback, useState} from 'react'
 import { Bell, CalendarPlus, Ruler, RefreshCw, ArrowDown, QrCode } from 'lucide-react'
 import { useAuth } from '../../../hooks/useAuth'
+import { useReservations } from '../../../hooks/useReservations'
 import { formatLongDate } from '../../../lib/dates'
 import MembershipSection from './MembershipSection'
 import NextClassSection from './NextClassSection'
@@ -16,11 +17,13 @@ const quickActions = [
 
 function Inicio() {
   const { user } = useAuth()
+  const { reload: reloadReservations } = useReservations()
   const [refreshKey, setRefreshKey] = useState(0)
 
   const handleRefresh = useCallback(() => {
     setRefreshKey((key) => key + 1)
-  }, [])
+    reloadReservations()
+  }, [reloadReservations])
 
   const { distance, isPulling, isReady } = usePullToRefresh(handleRefresh) // hook personalizado para manejar el pull to refresh y actualizar la página al hacer pull down
 
@@ -84,7 +87,7 @@ function Inicio() {
           ))}
         </section>
 
-        <NextClassSection userId={user.id} refreshKey={refreshKey} />
+        <NextClassSection />
         <RoutineSection userId={user.id} refreshKey={refreshKey} />
       </div>
     </>
