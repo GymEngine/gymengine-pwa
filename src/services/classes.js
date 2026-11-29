@@ -42,7 +42,7 @@ const TEMPLATES = [
     description: 'Baile fitness con ritmos latinos. Diversión y cardio sin darte cuenta.',
   },
   {
-    type: 'box', hour: 20, minute: 30, instructor: 'Andrés Vega', capacity: 8, booked: 5,
+    type: 'box', hour: 20, minute: 0, instructor: 'Andrés Vega', capacity: 8, booked: 5,
     durationMin: 60, weekdays: [1, 2, 3, 4, 5],
     description: 'Técnica de golpeo y combinaciones sobre saco. Fuerza, coordinación y descarga de estrés.',
   },
@@ -182,6 +182,15 @@ export async function getNextReservation(userId) {
   return upcoming.find((session) => session.status === 'reserved') ?? null
 }
 
+// Dos sesiones se solapan si una empieza antes de que la otra termine
+function overlaps(a, b) {
+  const aStart = new Date(a.startsAt).getTime()
+  const aEnd = aStart + a.durationMin * 60 * 1000
+  const bStart = new Date(b.startsAt).getTime()
+  const bEnd = bStart + b.durationMin * 60 * 1000
+  return aStart < bEnd && bStart < aEnd
+}
+
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
 export async function reserveSession(userId, id) {
@@ -207,6 +216,13 @@ export async function reserveSession(userId, id) {
 
   if (entry.reserved.includes(id)) {
     throw new ReservationError('ALREADY_RESERVED', 'Ya tienes una reserva en esta clase.')
+  }
+  const conflict = entry.reserved
+    .map((reservedId) => buildSession(reservedId))
+    .filter((other) => other !== null)
+    .find((other) => overlaps(session, other))
+  if (conflict) {
+    throw new ReservationError('TIME_CONFLICT', `Ya tienes ${conflict.name} reservada en ese horario.`)
   }
   if (session.booked >= session.capacity) {
     throw new ReservationError('FULL', 'La clase se llenó. Puedes unirte a la lista de espera.')
