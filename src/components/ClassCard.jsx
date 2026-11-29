@@ -6,7 +6,7 @@ function ClassCard({ session }) {
   return (
     <Link
       to={`/clases/${session.id}`}
-      className="flex items-center gap-4 rounded-3xl bg-white p-4 ring-1 ring-brand-100 transition active:scale-[0.98]"
+      className={`flex items-center gap-4 rounded-3xl bg-white p-4 ring-1 ring-brand-100 transition active:scale-[0.98] ${session.hasStarted ? 'opacity-60' : ''}`}
     >
       <p className="w-14 shrink-0 text-lg font-extrabold text-brand-700">{formatTime(session.startsAt)}</p>
       <div className="min-w-0 flex-1">
