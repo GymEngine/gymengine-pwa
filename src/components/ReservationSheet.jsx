@@ -10,6 +10,7 @@ const titles = {
   CLASS_STARTED: 'Esta clase ya comenzó',
   FULL: 'La clase se llenó',
   TIME_CONFLICT: 'Choque de horarios',
+  WEEKLY_LIMIT: 'Límite semanal alcanzado',
 }
 
 function ReservationSheet({ error, onClose }) {

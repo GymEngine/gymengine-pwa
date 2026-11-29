@@ -15,7 +15,15 @@ import ErrorState from '../../../components/ErrorState'
 import AvailabilityBadge from '../../../components/AvailabilityBadge'
 import ReservationSheet from '../../../components/ReservationSheet'
 
-const SHEET_CODES = ['NO_MEMBERSHIP', 'MEMBERSHIP_EXPIRED', 'TOO_LATE', 'CLASS_STARTED', 'FULL', 'TIME_CONFLICT']
+const SHEET_CODES = [
+  'NO_MEMBERSHIP',
+  'MEMBERSHIP_EXPIRED',
+  'TOO_LATE',
+  'CLASS_STARTED',
+  'FULL',
+  'TIME_CONFLICT',
+  'WEEKLY_LIMIT',
+]
 
 function DetalleClase() {
   const { sesionId } = useParams()
