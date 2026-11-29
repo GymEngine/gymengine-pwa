@@ -9,6 +9,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const STORAGE_KEY = 'gym-reservations'
 const CANCEL_LIMIT_HOURS = 2
+// Valor de ejemplo: con el backend real dependerá del plan del socio
+const WEEKLY_LIMIT = 3
 
 export const CLASS_TYPES = [
   { key: 'spinning', name: 'Spinning' },
@@ -191,6 +193,13 @@ function overlaps(a, b) {
   return aStart < bEnd && bStart < aEnd
 }
 
+// Lunes de la semana de una sesión ('YYYY-MM-DD'). Las semanas van de lunes a domingo.
+function weekStartOf(isoDateTime) {
+  const day = new Date(isoDateTime)
+  const daysSinceMonday = (day.getDay() + 6) % 7
+  return addDays(toISODate(day), -daysSinceMonday)
+}
+
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
 export async function reserveSession(userId, id) {
@@ -223,6 +232,17 @@ export async function reserveSession(userId, id) {
     .find((other) => overlaps(session, other))
   if (conflict) {
     throw new ReservationError('TIME_CONFLICT', `Ya tienes ${conflict.name} reservada en ese horario.`)
+  }
+  const targetWeek = weekStartOf(session.startsAt)
+  const sameWeekCount = entry.reserved
+    .map((reservedId) => buildSession(reservedId))
+    .filter((other) => other !== null && weekStartOf(other.startsAt) === targetWeek)
+    .length
+  if (sameWeekCount >= WEEKLY_LIMIT) {
+    throw new ReservationError(
+      'WEEKLY_LIMIT',
+      `Solo puedes reservar ${WEEKLY_LIMIT} clases por semana, de lunes a domingo.`,
+    )
   }
   if (session.booked >= session.capacity) {
     throw new ReservationError('FULL', 'La clase se llenó. Puedes unirte a la lista de espera.')
