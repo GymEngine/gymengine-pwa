@@ -22,7 +22,7 @@ Idioma: **toda la interfaz, mensajes y commits en español**. Identificadores de
 - **Tailwind CSS v4** (`@import "tailwindcss"` + `@theme` en `src/index.css`; no hay `tailwind.config.js`)
 - **react-router v8**, modo declarativo (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Link`, `NavLink`, `Navigate`, `useNavigate`, `useParams`, `useSearchParams`, `useLocation`)
 - **lucide-react** (íconos como componentes), **@fontsource-variable/plus-jakarta-sans** (tipografía)
-- **oxlint** (linter)
+- **ESLint** (linter, configurado en `eslint.config.js`)
 - **No agregar dependencias** sin que el encargo lo pida explícitamente. Hoy no se usan: TypeScript, Redux/Zustand, axios, librerías de formularios, de modales ni de UI.
 
 Backend futuro: **FastAPI + PostgreSQL** (Neon). Hasta entonces, los datos vienen de **servicios simulados** (ver sección 6).
@@ -32,7 +32,7 @@ Backend futuro: **FastAPI + PostgreSQL** (Neon). Hasta entonces, los datos viene
 ```bash
 npm install        # dependencias
 npm run dev        # servidor de desarrollo (Vite)
-npm run lint       # oxlint  → debe terminar sin errores ni warnings nuevos
+npm run lint       # eslint . → debe terminar sin errores ni warnings nuevos
 npm run build      # build de producción → debe compilar
 npm run preview    # servir el build
 ```
@@ -43,13 +43,13 @@ Credenciales de demo (temporales, solo mock): `demo@gym.com` / `Gym12345` (usuar
 
 ## 4. Estructura del código
 
-La estructura **real** puede diferir levemente de esta guía (por ejemplo, las pantallas de autenticación están en `src/pages/mod_1_auth/...`). **Busca el archivo antes de crear uno nuevo y respeta la estructura existente.** Si el repo define un alias de import (`@` → `src`), úsalo como el resto del código.
+La estructura **real** puede diferir levemente de esta guía. **Busca el archivo antes de crear uno nuevo y respeta la estructura existente.** Actualmente se usan rutas relativas (no hay alias `@` configurado en `vite.config.js`).
 
 ```
 src/
 ├── components/   componentes reutilizables (TabBar, FormField, Skeleton, ErrorState, EmptyCard, BottomSheet, StatusBadge, ...)
 ├── layouts/      AppShell (TabBar + Outlet), AuthLayout
-├── pages/        una carpeta por módulo: auth, inicio, clases, rutina, progreso, perfil
+├── pages/        módulos: mod_1_auth/auth/ (con perfil/ y Qr.jsx), mod_2_catalogs/clases/, mod_3_routines/rutina/, mod_4_workouts/inicio/ (con progreso/), mod_5_analytics/NotFound.jsx
 ├── context/      AuthContext.js + AuthProvider.jsx
 ├── hooks/        useAuth, useAsync, ... (hooks personalizados)
 ├── services/     "backend falso": auth.js, gym.js, classes.js
@@ -64,7 +64,7 @@ src/
 | Zona | Rutas | Acceso |
 |---|---|---|
 | Públicas | `/`, `/login`, `/registro`, `/recuperar` | sin sesión |
-| Privadas **sin** barra inferior | `/notificaciones` (y flujos críticos futuros: QR, checkout) | con sesión |
+| Privadas **sin** barra inferior | `/notificaciones`, `/qr` (y flujos críticos futuros: checkout) | con sesión |
 | Privadas **con** `AppShell` (barra inferior) | `/inicio`, `/clases`, `/clases/mis-reservas`, `/clases/:sesionId`, `/rutina`, `/progreso`, `/perfil`, `/perfil/editar` | con sesión |
 | 404 | `*` | todos |
 

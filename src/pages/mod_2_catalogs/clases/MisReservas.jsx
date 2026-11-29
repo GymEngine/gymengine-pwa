@@ -8,6 +8,7 @@ import Skeleton from '../../../components/Skeleton'
 import ErrorState from '../../../components/ErrorState'
 import EmptyCard from '../../../components/EmptyCard'
 import AvailabilityBadge from '../../../components/AvailabilityBadge'
+import BottomSheet from '../../../components/BottomSheet'
 import ReservationSheet from '../../../components/ReservationSheet'
 
 const tabs = [
@@ -21,6 +22,7 @@ function MisReservas() {
   const [tab, setTab] = useState('upcoming')
   const [cancellingId, setCancellingId] = useState(null)
   const [sheetError, setSheetError] = useState(null)
+  const [sessionToCancel, setSessionToCancel] = useState(null)
 
   const fetchReservations = useCallback(() => getMyReservations(user.id), [user.id])
   const { data, error, isLoading, isRefreshing, reload } = useAsync(fetchReservations)
@@ -38,7 +40,20 @@ function MisReservas() {
     }
   }
 
+  function handleConfirmCancel() {
+    if (!sessionToCancel) return
+    const id = sessionToCancel.id
+    setSessionToCancel(null)
+    handleCancel(id)
+  }
+
   const list = data?.[tab] ?? []
+  const isWaitlist = sessionToCancel?.status === 'waitlist'
+  const confirmTitle = sessionToCancel
+    ? isWaitlist
+      ? `¿Salir de la lista de espera de ${sessionToCancel.name}?`
+      : `¿Cancelar tu reserva de ${sessionToCancel.name}?`
+    : ''
 
   return (
     <>
@@ -105,7 +120,7 @@ function MisReservas() {
                 {tab === 'upcoming' && (
                   <button
                     type="button"
-                    onClick={() => handleCancel(session.id)}
+                    onClick={() => setSessionToCancel(session)}
                     disabled={cancellingId === session.id}
                     className="mt-3 w-full rounded-full bg-red-50 py-2 text-sm font-bold text-red-600 transition active:scale-95 disabled:opacity-60"
                   >
@@ -119,6 +134,35 @@ function MisReservas() {
       </div>
 
       <ReservationSheet error={sheetError} onClose={() => setSheetError(null)} />
+
+      <BottomSheet
+        open={sessionToCancel !== null}
+        onClose={() => setSessionToCancel(null)}
+        title={confirmTitle}
+      >
+        {sessionToCancel && (
+          <p className="mt-2 text-slate-500 first-letter:uppercase">
+            {formatDayAndTime(sessionToCancel.startsAt)} · con {sessionToCancel.instructor}
+          </p>
+        )}
+
+        <div className="mt-6 space-y-3">
+          <button
+            type="button"
+            onClick={handleConfirmCancel}
+            className="w-full rounded-full bg-red-600 px-6 py-4 font-bold text-white transition active:scale-95"
+          >
+            {isWaitlist ? 'Sí, salir' : 'Sí, cancelar'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setSessionToCancel(null)}
+            className="w-full rounded-full bg-brand-50 px-6 py-4 font-bold text-brand-700 transition active:scale-95"
+          >
+            Mantener
+          </button>
+        </div>
+      </BottomSheet>
     </>
   )
 }
