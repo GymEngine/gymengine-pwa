@@ -1,13 +1,13 @@
 import { useCallback } from 'react'
 import { useAsync } from '../../../hooks/useAsync'
-import { getNextClass } from '../../../services/gym'
+import { getNextReservation } from '../../../services/classes'
 import Skeleton from '../../../components/Skeleton'
 import ErrorState from '../../../components/ErrorState'
 import EmptyCard from '../../../components/EmptyCard'
 import NextClassCard from '../../../components/NextClassCard'
 
 function NextClassSection({ userId, refreshKey }) {
-  const fetchNextClass = useCallback(() => getNextClass(userId), [userId])
+  const fetchNextClass = useCallback(() => getNextReservation(userId), [userId])
   const { data: nextClass, error, isLoading, isRefreshing, reload } = useAsync(fetchNextClass, refreshKey,)
 
   return (

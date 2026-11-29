@@ -32,7 +32,8 @@ import AuthProvider from './context/AuthProvider'
 import RequireAuth from './components/RequireAuth' //verifica si el usuario esta autenticado antes de renderizar los componentes hijos
 import GuestOnly from './components/GuestOnly' //verifica si el usuario esta autenticado antes de renderizar los componentes hisjos
 
-
+import DetalleClase from './pages/mod_2_catalogs/clases/DetalleClase'
+import MisReservas from './pages/mod_2_catalogs/clases/MisReservas'
 
 function App() {
   return (
@@ -54,6 +55,8 @@ function App() {
             <Route path='/qr' element={<Qr />} />
 
             <Route element={<AppShell />}>
+              <Route path="/clases/mis-reservas" element={<MisReservas />} />
+              <Route path="/clases/:sesionId" element={<DetalleClase />} />
               <Route path="/inicio" element={<Inicio />} />
               <Route path="/clases" element={<Clases />} />
               <Route path="/rutina" element={<Rutina />} />

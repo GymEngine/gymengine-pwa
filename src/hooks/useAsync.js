@@ -6,11 +6,14 @@ export function useAsync(asyncFn, refreshKey = 0) { // hook personalizado para m
   const [isLoading, setIsLoading] = useState(true)
   const [hasLoaded, setHasLoaded] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [errorCode, setErrorCode] = useState('')
 
   useEffect(() => {
     let ignore = false
 
     async function load() {
+      setError('')
+      setErrorCode('')
       setIsLoading(true)
       setError('')
       try {
@@ -22,6 +25,7 @@ export function useAsync(asyncFn, refreshKey = 0) { // hook personalizado para m
       } catch (err) {
         if (!ignore) {
           setError(err.message)
+          setErrorCode(err.code ?? '')
           setData(null)
           setHasLoaded(false)
         }
@@ -44,6 +48,7 @@ export function useAsync(asyncFn, refreshKey = 0) { // hook personalizado para m
   return {
     data,
     error,
+    errorCode,
     isLoading: isLoading && !hasLoaded,
     isRefreshing: isLoading && hasLoaded,
     reload,
