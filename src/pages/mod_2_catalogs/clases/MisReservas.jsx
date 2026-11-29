@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../../../hooks/useAuth'
-import { useAsync } from '../../../hooks/useAsync'
-import { ReservationError, cancelReservation, getMyReservations } from '../../../services/classes'
+import { useReservations } from '../../../hooks/useReservations'
+import { ReservationError, cancelReservation } from '../../../services/classes'
 import { formatDayAndTime } from '../../../lib/dates'
 import Skeleton from '../../../components/Skeleton'
 import ErrorState from '../../../components/ErrorState'
@@ -24,8 +24,7 @@ function MisReservas() {
   const [sheetError, setSheetError] = useState(null)
   const [sessionToCancel, setSessionToCancel] = useState(null)
 
-  const fetchReservations = useCallback(() => getMyReservations(user.id), [user.id])
-  const { data, error, isLoading, isRefreshing, reload } = useAsync(fetchReservations)
+  const { reservations: data, error, isLoading, isRefreshing, reload } = useReservations()
 
   async function handleCancel(id) {
     setCancellingId(id)
