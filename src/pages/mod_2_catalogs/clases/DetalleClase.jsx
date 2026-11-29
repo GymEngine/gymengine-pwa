@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useAuth } from '../../../hooks/useAuth'
 import { useAsync } from '../../../hooks/useAsync'
+import { useReservations } from '../../../hooks/useReservations'
 import {
   ReservationError,
   cancelReservation,
@@ -32,6 +33,7 @@ function DetalleClase() {
 
   const fetchSession = useCallback(() => getSession(user.id, sesionId), [user.id, sesionId])
   const { data: session, error, errorCode, isLoading, isRefreshing, reload } = useAsync(fetchSession)
+  const { reload: reloadReservations } = useReservations()
 
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [sheetError, setSheetError] = useState(null)
@@ -51,6 +53,7 @@ function DetalleClase() {
       }
     } finally {
       reload()
+      reloadReservations()
       setIsSubmitting(false)
     }
   }
