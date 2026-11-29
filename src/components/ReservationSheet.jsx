@@ -9,6 +9,7 @@ const titles = {
   TOO_LATE: 'Ya no puedes cancelar',
   CLASS_STARTED: 'Esta clase ya comenzó',
   FULL: 'La clase se llenó',
+  TIME_CONFLICT: 'Choque de horarios',
 }
 
 function ReservationSheet({ error, onClose }) {
