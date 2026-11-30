@@ -69,6 +69,18 @@ function RoutineView({ userId, routine, isRefreshing, reload }) {
     <div className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <p className="mt-1 text-slate-500">{routine.name}</p>
 
+      <p
+        className={`mt-3 rounded-2xl px-4 py-3 text-sm font-semibold ${
+          routine.week.trainedDays >= routine.week.plannedDays
+            ? 'bg-emerald-50 text-emerald-700'
+            : 'bg-white text-slate-700 ring-1 ring-brand-100'
+        }`}
+      >
+        {routine.week.trainedDays >= routine.week.plannedDays
+          ? `¡Semana completa! Entrenaste ${routine.week.trainedDays} de ${routine.week.plannedDays} días.`
+          : `Esta semana: ${routine.week.trainedDays} de ${routine.week.plannedDays} días entrenados.`}
+      </p>
+
       {routine.lastWorkout && (
         <p className="mt-3 rounded-2xl bg-brand-50 px-4 py-3 text-sm text-brand-700">
           Último entrenamiento: <strong>{formatDate(routine.lastWorkout.date)}</strong> ·{' '}
