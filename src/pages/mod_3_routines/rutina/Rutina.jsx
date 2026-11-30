@@ -13,7 +13,7 @@ import BottomSheet from '../../../components/BottomSheet'
 
 function RoutineView({ userId, routine, isRefreshing, reload }) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const [marks, setMarks] = useState({ dayKey: null, completed: {} })
+  const [marks, setMarks] = useState({ dayKey: null, completed: {}, weights: {} })
   const [pendingDay, setPendingDay] = useState(null)
 
   // El día viene de la URL (texto que controla el usuario): se valida antes de usarlo
@@ -23,6 +23,7 @@ function RoutineView({ userId, routine, isRefreshing, reload }) {
 
   // Las series marcadas pertenecen a UN día: si la URL apunta a otro, para esta pantalla no hay nada marcado
   const completed = marks.dayKey === selectedKey ? marks.completed : {}
+  const weights = marks.dayKey === selectedKey ? marks.weights : {}
   const doneSets = Object.values(completed).reduce((total, done) => total + done, 0)
   const hasUnsavedSets = !routine.loggedToday && doneSets > 0
 
@@ -39,7 +40,11 @@ function RoutineView({ userId, routine, isRefreshing, reload }) {
   }
 
   function handleMark(exerciseId, sets) {
-    setMarks({ dayKey: selectedKey, completed: { ...completed, [exerciseId]: sets } })
+    setMarks({ dayKey: selectedKey, completed: { ...completed, [exerciseId]: sets }, weights })
+  }
+
+  function handleWeight(exerciseId, text) {
+    setMarks({ dayKey: selectedKey, completed, weights: { ...weights, [exerciseId]: text } })
   }
 
   function handleSelect(key) {
@@ -47,6 +52,7 @@ function RoutineView({ userId, routine, isRefreshing, reload }) {
     if (hasUnsavedSets) {
       setPendingDay(key)
     } else {
+      setMarks({ dayKey: null, completed: {}, weights: {} })
       goToDay(key)
     }
   }
@@ -55,7 +61,7 @@ function RoutineView({ userId, routine, isRefreshing, reload }) {
     if (!pendingDay) return
     const key = pendingDay
     setPendingDay(null)
-    setMarks({ dayKey: null, completed: {} })
+    setMarks({ dayKey: null, completed: {}, weights: {} })
     goToDay(key)
   }
 
@@ -87,6 +93,9 @@ function RoutineView({ userId, routine, isRefreshing, reload }) {
           workout={selectedDay.workout}
           completed={completed}
           onChange={handleMark}
+          weights={weights}
+          onWeightChange={handleWeight}
+          lastWeights={routine.lastWeights}
           isToday={selectedKey === routine.todayKey}
           loggedToday={routine.loggedToday}
           onSaved={reload}

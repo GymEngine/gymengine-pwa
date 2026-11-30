@@ -7,11 +7,12 @@ const titles = {
   EMPTY_WORKOUT: 'Aún no marcaste series',
   NOT_TODAY: 'Hoy no toca este día',
   ALREADY_LOGGED: 'Ya lo registraste',
+  INVALID_WEIGHT: 'Revisa el peso',
 }
 
 // Lista de ejercicios + series + botón de guardar. El padre le pone key={día} para que
 // al cambiar de día el estado (las series marcadas) empiece de cero.
-function WorkoutTracker({ userId, dayKey, workout, completed, onChange, isToday, loggedToday, onSaved }) {
+function WorkoutTracker({ userId, dayKey, workout, completed, onChange, weights, onWeightChange, lastWeights, isToday, loggedToday, onSaved }) {
   const [isSaving, setIsSaving] = useState(false)
   const [savedLog, setSavedLog] = useState(null)
   const [saveError, setSaveError] = useState(null)
@@ -26,8 +27,14 @@ function WorkoutTracker({ userId, dayKey, workout, completed, onChange, isToday,
   async function handleSave() {
     setIsSaving(true)
 
+    // El texto de cada campo pasa a número ('62,5' → 62.5). Los campos vacíos no se envían.
+    const weightsKg = {}
+    for (const [exerciseId, text] of Object.entries(weights)) {
+      if (text.trim() !== '') weightsKg[exerciseId] = Number(text.replace(',', '.'))
+    }
+
     try {
-      const log = await saveWorkout(userId, dayKey, completed)
+      const log = await saveWorkout(userId, dayKey, completed, weightsKg)
       setSavedLog(log)
     } catch (err) {
       setSaveError(err instanceof WorkoutError ? err : new WorkoutError('UNKNOWN', err.message))
@@ -70,6 +77,9 @@ function WorkoutTracker({ userId, dayKey, workout, completed, onChange, isToday,
               exercise={exercise}
               completedSets={completed[exercise.id] ?? 0}
               onChange={(sets) => onChange(exercise.id, sets)}
+              weight={weights[exercise.id] ?? ''}
+              lastWeight={lastWeights[exercise.id]}
+              onWeightChange={(text) => onWeightChange(exercise.id, text)}
               disabled={isLocked || isSaving}
             />
           </li>
