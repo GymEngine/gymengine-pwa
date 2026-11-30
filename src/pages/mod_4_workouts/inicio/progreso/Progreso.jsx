@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useAsync } from '../../../../hooks/useAsync'
 import { getProgress } from '../../../../services/progress'
-import { formatDate } from '../../../../lib/dates'
+import { addDays, formatDate } from '../../../../lib/dates'
 import LineChart from '../../../../components/LineChart'
 import MeasurementForm from '../../../../components/MeasurementForm'
 import Skeleton from '../../../../components/Skeleton'
@@ -14,6 +14,13 @@ const METRICS = [
   { key: 'peso', label: 'Peso', field: 'weightKg', unit: 'kg' },
   { key: 'grasa', label: 'Grasa corporal', field: 'bodyFatPercent', unit: '%' },
 ]
+
+const RANGES = [
+  { key: '30', label: '30 días', days: 30 },
+  { key: '90', label: '90 días', days: 90 },
+  { key: 'todo', label: 'Todo', days: null },
+]
+const DEFAULT_RANGE = RANGES[2]
 
 function ProgressView({ userId, progress, isRefreshing, reload }) {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -34,9 +41,32 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
     setSearchParams(next, { replace: true })
   }
 
+  // El rango también viene de la URL (?rango=30): se valida igual que la métrica
+  const rangeParam = searchParams.get('rango')
+  const range = RANGES.find((item) => item.key === rangeParam) ?? DEFAULT_RANGE
+
+  function handleSelectRange(key) {
+    const next = new URLSearchParams(searchParams)
+
+    if (key === DEFAULT_RANGE.key) {
+      next.delete('rango')
+    } else {
+      next.set('rango', key)
+    }
+
+    setSearchParams(next, { replace: true })
+  }
+
   // Datos derivados: se calculan al dibujar, no se guardan en estado
   const { entries } = progress
-  const chartData = entries
+
+  // Las fechas 'YYYY-MM-DD' se pueden comparar como texto (orden alfabético = orden cronológico).
+  // "Hoy" lo da el servicio (progress.today): aquí no se usa new Date().
+  const cutoff = range.days === null ? null : addDays(progress.today, -range.days)
+  const entriesInRange = cutoff === null ? entries : entries.filter((entry) => entry.date >= cutoff)
+
+  const metricCount = entries.filter((entry) => entry[metric.field] !== null).length
+  const chartData = entriesInRange
     .filter((entry) => entry[metric.field] !== null)
     .map((entry) => ({ date: entry.date, value: entry[metric.field] }))
   const firstValue = chartData[0]?.value
@@ -64,9 +94,32 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
           ))}
         </ul>
 
+        <ul className="mt-3 flex gap-2" aria-label="Rango del gráfico">
+          {RANGES.map((item) => (
+            <li key={item.key}>
+              <button
+                type="button"
+                onClick={() => handleSelectRange(item.key)}
+                aria-pressed={range.key === item.key}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition active:scale-95 ${
+                  range.key === item.key ? 'bg-brand-600 text-white' : 'bg-white text-slate-500 ring-1 ring-brand-100'
+                }`}
+              >
+                {item.label}
+              </button>
+            </li>
+          ))}
+        </ul>
+
         {chartData.length === 0 ? (
           <div className="mt-4">
-            <EmptyCard message="Aún no hay medidas de esto. Registra la primera con el formulario." />
+            <EmptyCard
+              message={
+                metricCount === 0
+                  ? 'Aún no hay medidas de esto. Registra la primera con el formulario.'
+                  : 'No hay medidas en este período. Prueba con un rango más amplio.'
+              }
+            />
           </div>
         ) : (
           <>
