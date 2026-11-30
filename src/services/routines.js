@@ -2,7 +2,7 @@
 // Los entrenamientos guardados viven en localStorage solo para que sobrevivan a recargar;
 // con FastAPI vivirán en la base de datos.
 
-import { addDays, toISODate } from '../lib/dates'
+import { addDays, parseDate, toISODate } from '../lib/dates'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -97,8 +97,18 @@ function getPlan(userId) {
   return userId === 1 ? PLAN : null
 }
 
+// Del más antiguo al más reciente (así el último elemento es siempre el último entrenamiento)
 function seedStore() {
-  return { 1: [{ date: addDays(toISODate(), -2), completedSets: 9, totalSets: 12, weights: { 1: 60, 2: 35 } }] }
+  const today = toISODate()
+  return {
+    1: [
+      { date: addDays(today, -16), completedSets: 13, totalSets: 13 },
+      { date: addDays(today, -9), completedSets: 8, totalSets: 12 },
+      { date: addDays(today, -7), completedSets: 10, totalSets: 10 },
+      { date: addDays(today, -4), completedSets: 6, totalSets: 13 },
+      { date: addDays(today, -2), completedSets: 9, totalSets: 12, weights: { 1: 60, 2: 35 } },
+    ],
+  }
 }
 
 function readStore() {
@@ -149,6 +159,31 @@ export async function getRoutine(userId) {
     lastWeights: getLastWeights(logs),
     days: WEEK_DAYS.map((day) => ({ ...day, workout: plan[day.key] ?? null })),
   }
+}
+
+const HISTORY_LIMIT = 20
+
+// Entrenamientos guardados, del más reciente al más antiguo (máximo 20). Lista vacía si no hay ninguno.
+export async function getWorkoutHistory(userId) {
+  await wait(600)
+  if (FAIL.routine) throw new Error('No pudimos cargar tu historial.')
+
+  const logs = readStore()[userId] ?? []
+
+  return [...logs]
+    .reverse()
+    .slice(0, HISTORY_LIMIT)
+    .map((log) => {
+      const weekdayKey = KEY_BY_GETDAY[parseDate(log.date).getDay()]
+
+      return {
+        date: log.date,
+        dayName: WEEK_DAYS.find((day) => day.key === weekdayKey).name,
+        completedSets: log.completedSets,
+        totalSets: log.totalSets,
+        percent: Math.round((log.completedSets / log.totalSets) * 100),
+      }
+    })
 }
 
 export async function getTodayRoutine(userId) {

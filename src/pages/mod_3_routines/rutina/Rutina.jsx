@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../../../hooks/useAuth'
 import { useAsync } from '../../../hooks/useAsync'
 import { getRoutine } from '../../../services/routines'
@@ -139,7 +139,15 @@ function Rutina() {
 
   return (
     <>
-      <h1 className="text-2xl font-extrabold">Rutina</h1>
+      <header className="flex items-start justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Rutina</h1>
+        <Link
+          to="/rutina/historial"
+          className="rounded-full bg-white px-4 py-2 text-sm font-bold text-brand-700 ring-1 ring-brand-100"
+        >
+          Historial
+        </Link>
+      </header>
 
       {isLoading && (
         <div className="mt-4 space-y-3">
