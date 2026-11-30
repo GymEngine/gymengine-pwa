@@ -11,8 +11,7 @@ const titles = {
 
 // Lista de ejercicios + series + botón de guardar. El padre le pone key={día} para que
 // al cambiar de día el estado (las series marcadas) empiece de cero.
-function WorkoutTracker({ userId, dayKey, workout, isToday, loggedToday, onSaved }) {
-  const [completed, setCompleted] = useState({})
+function WorkoutTracker({ userId, dayKey, workout, completed, onChange, isToday, loggedToday, onSaved }) {
   const [isSaving, setIsSaving] = useState(false)
   const [savedLog, setSavedLog] = useState(null)
   const [saveError, setSaveError] = useState(null)
@@ -23,10 +22,6 @@ function WorkoutTracker({ userId, dayKey, workout, isToday, loggedToday, onSaved
   const doneSets = Object.values(completed).reduce((total, done) => total + done, 0)
   const percent = Math.round((doneSets / totalSets) * 100)
   const isLocked = !isToday || loggedToday
-
-  function handleChange(exerciseId, sets) {
-    setCompleted((current) => ({ ...current, [exerciseId]: sets }))
-  }
 
   async function handleSave() {
     setIsSaving(true)
@@ -74,7 +69,7 @@ function WorkoutTracker({ userId, dayKey, workout, isToday, loggedToday, onSaved
             <ExerciseRow
               exercise={exercise}
               completedSets={completed[exercise.id] ?? 0}
-              onChange={(sets) => handleChange(exercise.id, sets)}
+              onChange={(sets) => onChange(exercise.id, sets)}
               disabled={isLocked || isSaving}
             />
           </li>
