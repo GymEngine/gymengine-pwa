@@ -13,6 +13,7 @@ import Clases from './pages/mod_2_catalogs/clases/Clases'
 
 // Módulo 3: Rutinas
 import Rutina from './pages/mod_3_routines/rutina/Rutina'
+import Historial from './pages/mod_3_routines/rutina/Historial'
 
 // Módulo 4: Entrenamientos (Inicio y Progreso)
 import Notificaciones from './pages/mod_4_workouts/inicio/Notificaciones'
@@ -60,6 +61,7 @@ function App() {
               <Route path="/inicio" element={<Inicio />} />
               <Route path="/clases" element={<Clases />} />
               <Route path="/rutina" element={<Rutina />} />
+              <Route path="/rutina/historial" element={<Historial />} />
               <Route path="/progreso" element={<Progreso />} />
               <Route path="/perfil" element={<Perfil />} />
               <Route path="/perfil/editar" element={<EditarPerfil />} />
