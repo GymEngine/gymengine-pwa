@@ -128,6 +128,12 @@ function countSets(workout) {
   return workout.exercises.reduce((total, exercise) => total + exercise.sets, 0)
 }
 
+// Lunes de la semana de una fecha ('YYYY-MM-DD'). Las semanas van de lunes a domingo.
+function weekStartOf(isoDate) {
+  const daysSinceMonday = (parseDate(isoDate).getDay() + 6) % 7
+  return addDays(isoDate, -daysSinceMonday)
+}
+
 // Para cada ejercicio, el peso de la ÚLTIMA vez que lo registraste: { [idEjercicio]: kg }
 function getLastWeights(logs) {
   const lastWeights = {}
@@ -151,13 +157,20 @@ export async function getRoutine(userId) {
   const logs = readStore()[userId] ?? []
   const today = toISODate()
 
+  // Entrenamientos de ESTA semana (lunes a domingo). Las fechas 'YYYY-MM-DD' se pueden comparar como texto.
+  const weekStart = weekStartOf(today)
+  const weekEnd = addDays(weekStart, 6)
+  const weekLogs = logs.filter((log) => log.date >= weekStart && log.date <= weekEnd)
+  const trainedKeys = weekLogs.map((log) => KEY_BY_GETDAY[parseDate(log.date).getDay()])
+
   return {
     name: 'Plan de hipertrofia',
     todayKey: getTodayKey(),
     loggedToday: logs.some((log) => log.date === today),
     lastWorkout: logs.length > 0 ? logs[logs.length - 1] : null,
     lastWeights: getLastWeights(logs),
-    days: WEEK_DAYS.map((day) => ({ ...day, workout: plan[day.key] ?? null })),
+    week: { trainedDays: weekLogs.length, plannedDays: Object.keys(plan).length },
+    days: WEEK_DAYS.map((day) => ({ ...day, workout: plan[day.key] ?? null, trained: trainedKeys.includes(day.key) })),
   }
 }
 
