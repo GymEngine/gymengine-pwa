@@ -26,23 +26,24 @@ export class MeasurementError extends Error {
 function seedStore() {
   const today = toISODate()
   const rows = [
-    [-70, 82.4, 24.8],
-    [-63, 82.0, null],
-    [-56, 81.3, 24.1],
-    [-49, 81.5, null],
-    [-42, 80.6, 23.4],
-    [-35, 80.2, null],
-    [-28, 79.9, 22.7],
-    [-14, 79.1, 22.1],
-    [-7, 78.8, null],
+    [-70, 82.4, 24.8, 92.0],
+    [-63, 82.0, null, null],
+    [-56, 81.3, 24.1, 91.0],
+    [-49, 81.5, null, null],
+    [-42, 80.6, 23.4, 90.0],
+    [-35, 80.2, null, null],
+    [-28, 79.9, 22.7, 89.0],
+    [-14, 79.1, 22.1, 88.5],
+    [-7, 78.8, null, null],
   ]
 
   return {
-    1: rows.map(([days, weightKg, bodyFatPercent]) => ({
+    1: rows.map(([days, weightKg, bodyFatPercent, waistCm]) => ({
       date: addDays(today, days),
       weightKg,
       heightCm: 175,
       bodyFatPercent,
+      waistCm,
     })),
   }
 }
@@ -79,13 +80,18 @@ export async function getProgress(userId) {
     today,
     loggedToday: entries.some((entry) => entry.date === today),
     lastHeightCm: entries.length > 0 ? entries[entries.length - 1].heightCm : null,
-    entries: entries.map((entry) => ({ ...entry, bmi: calcBmi(entry.weightKg, entry.heightCm) })),
+    // waistCm ?? null: los registros guardados antes de existir este campo no lo tienen (undefined)
+    entries: entries.map((entry) => ({
+      ...entry,
+      waistCm: entry.waistCm ?? null,
+      bmi: calcBmi(entry.weightKg, entry.heightCm),
+    })),
   }
 }
 
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
-// values = { weightKg, heightCm, bodyFatPercent }: números, o null si el campo (opcional) se dejó vacío
+// values = { weightKg, heightCm, bodyFatPercent, waistCm }: números, o null si el campo (opcional) se dejó vacío
 export async function saveMeasurement(userId, values) {
   await wait(800)
 
@@ -103,11 +109,14 @@ export async function saveMeasurement(userId, values) {
     throw new MeasurementError('ALREADY_LOGGED', 'Ya registraste tus medidas de hoy. Mañana podrás registrar otras.')
   }
 
+  const waistCm = values.waistCm ?? null
+
   const entry = {
     date: today,
     weightKg: Math.round(values.weightKg * 10) / 10,
     heightCm: Math.round(values.heightCm),
     bodyFatPercent: values.bodyFatPercent === null ? null : Math.round(values.bodyFatPercent * 10) / 10,
+    waistCm: waistCm === null ? null : Math.round(waistCm * 10) / 10,
   }
 
   store[userId] = [...entries, entry]
