@@ -1,0 +1,192 @@
+// SERVICIO TEMPORAL: simula el backend de rutinas y entrenamientos.
+// Los entrenamientos guardados viven en localStorage solo para que sobrevivan a recargar;
+// con FastAPI vivirán en la base de datos.
+
+import { addDays, toISODate } from '../lib/dates'
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+const STORAGE_KEY = 'gym-workouts'
+const FAIL = { routine: false }
+
+// SOLO PARA PRUEBAS: pon 'lun', 'mar'... para fingir que hoy es ese día. Déjalo en null para desactivarlo.
+const TODAY_OVERRIDE = null
+
+export const WEEK_DAYS = [
+  { key: 'lun', label: 'Lun', name: 'Lunes' },
+  { key: 'mar', label: 'Mar', name: 'Martes' },
+  { key: 'mie', label: 'Mié', name: 'Miércoles' },
+  { key: 'jue', label: 'Jue', name: 'Jueves' },
+  { key: 'vie', label: 'Vie', name: 'Viernes' },
+  { key: 'sab', label: 'Sáb', name: 'Sábado' },
+  { key: 'dom', label: 'Dom', name: 'Domingo' },
+]
+
+// Date.getDay(): 0 = domingo ... 6 = sábado
+const KEY_BY_GETDAY = ['dom', 'lun', 'mar', 'mie', 'jue', 'vie', 'sab']
+
+// Plan semanal del usuario 1. Los días que no aparecen aquí son de descanso.
+const PLAN = {
+  lun: {
+    name: 'Empuje · Pecho y hombros',
+    exercises: [
+      { id: 1, name: 'Press de banca', sets: 4, reps: 10 },
+      { id: 2, name: 'Press militar', sets: 3, reps: 12 },
+      { id: 3, name: 'Aperturas con mancuernas', sets: 3, reps: 15 },
+      { id: 4, name: 'Fondos en banco', sets: 3, reps: 12 },
+    ],
+  },
+  mar: {
+    name: 'Tirón · Espalda y bíceps',
+    exercises: [
+      { id: 5, name: 'Dominadas asistidas', sets: 4, reps: 8 },
+      { id: 6, name: 'Remo con barra', sets: 4, reps: 10 },
+      { id: 7, name: 'Curl de bíceps', sets: 3, reps: 12 },
+    ],
+  },
+  mie: {
+    name: 'Piernas',
+    exercises: [
+      { id: 8, name: 'Sentadilla', sets: 4, reps: 10 },
+      { id: 9, name: 'Peso muerto rumano', sets: 3, reps: 10 },
+      { id: 10, name: 'Prensa de piernas', sets: 3, reps: 12 },
+      { id: 11, name: 'Elevación de talones', sets: 4, reps: 15 },
+    ],
+  },
+  jue: {
+    name: 'Hombros y brazos',
+    exercises: [
+      { id: 12, name: 'Elevaciones laterales', sets: 4, reps: 15 },
+      { id: 13, name: 'Extensión de tríceps', sets: 3, reps: 12 },
+      { id: 14, name: 'Curl martillo', sets: 3, reps: 12 },
+    ],
+  },
+  vie: {
+    name: 'Cuerpo completo',
+    exercises: [
+      { id: 15, name: 'Peso muerto', sets: 4, reps: 6 },
+      { id: 16, name: 'Press inclinado', sets: 3, reps: 10 },
+      { id: 17, name: 'Zancadas', sets: 3, reps: 12 },
+    ],
+  },
+  sab: {
+    name: 'Cardio y core',
+    exercises: [
+      { id: 18, name: 'Plancha', sets: 3, reps: 1 },
+      { id: 19, name: 'Abdominales en banco', sets: 3, reps: 20 },
+      { id: 20, name: 'Remo en máquina', sets: 2, reps: 10 },
+    ],
+  },
+}
+
+export class WorkoutError extends Error {
+  constructor(code, message) {
+    super(message)
+    this.name = 'WorkoutError'
+    this.code = code
+  }
+}
+
+// ---------- Datos (el "servidor") ----------
+
+function getTodayKey() {
+  return TODAY_OVERRIDE ?? KEY_BY_GETDAY[new Date().getDay()]
+}
+
+function getPlan(userId) {
+  return userId === 1 ? PLAN : null
+}
+
+function seedStore() {
+  return { 1: [{ date: addDays(toISODate(), -2), completedSets: 9, totalSets: 12 }] }
+}
+
+function readStore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    return raw ? JSON.parse(raw) : seedStore()
+  } catch {
+    return seedStore()
+  }
+}
+
+function writeStore(store) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
+}
+
+function countSets(workout) {
+  return workout.exercises.reduce((total, exercise) => total + exercise.sets, 0)
+}
+
+// ---------- Consultas ----------
+
+export async function getRoutine(userId) {
+  await wait(700)
+  if (FAIL.routine) throw new Error('No pudimos cargar tu rutina.')
+
+  const plan = getPlan(userId)
+  if (!plan) return null
+
+  const logs = readStore()[userId] ?? []
+  const today = toISODate()
+
+  return {
+    name: 'Plan de hipertrofia',
+    todayKey: getTodayKey(),
+    loggedToday: logs.some((log) => log.date === today),
+    lastWorkout: logs.length > 0 ? logs[logs.length - 1] : null,
+    days: WEEK_DAYS.map((day) => ({ ...day, workout: plan[day.key] ?? null })),
+  }
+}
+
+export async function getTodayRoutine(userId) {
+  await wait(1200)
+  if (FAIL.routine) throw new Error('No pudimos cargar tu rutina de hoy.')
+
+  const plan = getPlan(userId)
+  return plan?.[getTodayKey()] ?? null
+}
+
+// ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
+
+// completed = { [idDelEjercicio]: seriesHechas }, por ejemplo { 1: 4, 2: 2 }
+export async function saveWorkout(userId, dayKey, completed) {
+  await wait(800)
+
+  const plan = getPlan(userId)
+  if (!plan) throw new WorkoutError('NO_ROUTINE', 'Todavía no tienes una rutina asignada.')
+
+  const workout = plan[dayKey]
+  if (!workout) throw new WorkoutError('NOT_FOUND', 'No encontramos ese día en tu rutina.')
+
+  if (dayKey !== getTodayKey()) {
+    throw new WorkoutError('NOT_TODAY', 'Solo puedes registrar el entrenamiento de hoy.')
+  }
+
+  // Lo que llega del navegador no es confiable: se valida cada ejercicio y cada cantidad
+  const entries = Object.entries(completed ?? {})
+  const isValid = entries.every(([id, done]) => {
+    const exercise = workout.exercises.find((item) => String(item.id) === id)
+    return exercise && Number.isInteger(done) && done >= 0 && done <= exercise.sets
+  })
+  if (!isValid) throw new WorkoutError('INVALID_DATA', 'No pudimos leer tu entrenamiento. Inténtalo de nuevo.')
+
+  const store = readStore()
+  const logs = store[userId] ?? []
+  const today = toISODate()
+
+  if (logs.some((log) => log.date === today)) {
+    throw new WorkoutError('ALREADY_LOGGED', 'Ya registraste tu entrenamiento de hoy.')
+  }
+
+  const completedSets = entries.reduce((total, [, done]) => total + done, 0)
+  if (completedSets === 0) {
+    throw new WorkoutError('EMPTY_WORKOUT', 'Marca al menos una serie para guardar tu entrenamiento.')
+  }
+
+  const log = { date: today, dayKey, completedSets, totalSets: countSets(workout) }
+  store[userId] = [...logs, log]
+  writeStore(store)
+
+  return log
+}
