@@ -3,15 +3,21 @@ import { LIMITS, parseDecimal, validateMeasurement } from '../lib/measurements'
 import { MeasurementError, saveMeasurement } from '../services/progress'
 import MeasureField from './MeasureField'
 
-// Los tres campos del formulario: nombre en el estado → nombre en el servicio
+// Los cuatro campos del formulario: nombre en el estado → nombre en el servicio
 const FIELDS = [
   { name: 'weight', key: 'weightKg', label: 'Peso', optional: false },
   { name: 'height', key: 'heightCm', label: 'Altura', optional: false },
   { name: 'bodyFat', key: 'bodyFatPercent', label: 'Grasa corporal', optional: true },
+  { name: 'waist', key: 'waistCm', label: 'Cintura', optional: true },
 ]
 
 function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
-  const [values, setValues] = useState({ weight: '', height: defaultHeight ? String(defaultHeight) : '', bodyFat: '' })
+  const [values, setValues] = useState({
+    weight: '',
+    height: defaultHeight ? String(defaultHeight) : '',
+    bodyFat: '',
+    waist: '',
+  })
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [serverErrors, setServerErrors] = useState({})
@@ -24,6 +30,7 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
     weightKg: parseDecimal(values.weight),
     heightCm: parseDecimal(values.height),
     bodyFatPercent: parseDecimal(values.bodyFat),
+    waistCm: parseDecimal(values.waist),
   })
 
   function handleChange(field, text) {
@@ -56,9 +63,10 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
         weightKg: parseDecimal(values.weight),
         heightCm: parseDecimal(values.height),
         bodyFatPercent: parseDecimal(values.bodyFat),
+        waistCm: parseDecimal(values.waist),
       })
       setIsSaved(true)
-      setValues((current) => ({ ...current, weight: '', bodyFat: '' }))
+      setValues((current) => ({ ...current, weight: '', bodyFat: '', waist: '' }))
       setTouched({})
       setSubmitted(false)
     } catch (err) {
