@@ -2,9 +2,10 @@
 // Las usa el formulario (para avisar rápido) y también el servicio (que es quien decide).
 
 export const LIMITS = {
-  weightKg: { label: 'peso', unit: 'kg', min: 20, max: 300, required: true },
-  heightCm: { label: 'altura', unit: 'cm', min: 100, max: 250, required: true },
-  bodyFatPercent: { label: 'porcentaje de grasa', unit: '%', min: 3, max: 60, required: false },
+  weightKg: { article: 'El', label: 'peso', unit: 'kg', min: 20, max: 300, required: true },
+  heightCm: { article: 'La', label: 'altura', unit: 'cm', min: 100, max: 250, required: true },
+  bodyFatPercent: { article: 'El', label: 'porcentaje de grasa', unit: '%', min: 3, max: 60, required: false },
+  waistCm: { article: 'La', label: 'cintura', unit: 'cm', min: 40, max: 200, required: false },
 }
 
 // '62,5' → 62.5 · '' → null (vacío) · 'abc' → NaN (no es un número)
@@ -28,7 +29,7 @@ export function validateMeasurement(values) {
     } else if (typeof value !== 'number' || Number.isNaN(value)) {
       errors[key] = 'Usa solo números, por ejemplo 70.5'
     } else if (value < rule.min || value > rule.max) {
-      errors[key] = `El ${rule.label} debe estar entre ${rule.min} y ${rule.max} ${rule.unit}.`
+      errors[key] = `${rule.article} ${rule.label} debe estar entre ${rule.min} y ${rule.max} ${rule.unit}.`
     }
   }
 

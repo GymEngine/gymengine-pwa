@@ -13,6 +13,7 @@ import EmptyCard from '../../../../components/EmptyCard'
 const METRICS = [
   { key: 'peso', label: 'Peso', field: 'weightKg', unit: 'kg' },
   { key: 'grasa', label: 'Grasa corporal', field: 'bodyFatPercent', unit: '%' },
+  { key: 'cintura', label: 'Cintura', field: 'waistCm', unit: 'cm' },
 ]
 
 const RANGES = [
@@ -80,7 +81,7 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
   return (
     <div className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
       <section className="mt-5 rounded-3xl bg-white p-5 ring-1 ring-brand-100">
-        <ul className="flex gap-2">
+        <ul className="flex flex-wrap gap-2">
           {METRICS.map((item) => (
             <li key={item.key}>
               <button
@@ -183,6 +184,12 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
                     <>
                       <br />
                       Grasa {entry.bodyFatPercent} %
+                    </>
+                  )}
+                  {entry.waistCm !== null && (
+                    <>
+                      <br />
+                      Cintura {entry.waistCm} cm
                     </>
                   )}
                 </p>
