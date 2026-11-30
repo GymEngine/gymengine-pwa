@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useAsync } from '../../../../hooks/useAsync'
@@ -24,6 +24,7 @@ const DEFAULT_RANGE = RANGES[2]
 
 function ProgressView({ userId, progress, isRefreshing, reload }) {
   const [searchParams, setSearchParams] = useSearchParams()
+  const [selectedDate, setSelectedDate] = useState(null)
 
   // La métrica viene de la URL (?metrica=grasa): se valida antes de usarla
   const metricParam = searchParams.get('metrica')
@@ -69,6 +70,8 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
   const chartData = entriesInRange
     .filter((entry) => entry[metric.field] !== null)
     .map((entry) => ({ date: entry.date, value: entry[metric.field] }))
+  // El punto elegido se DERIVA: si cambias de métrica o de rango y esa fecha ya no está en el gráfico, queda null solo
+  const selectedPoint = chartData.find((point) => point.date === selectedDate) ?? null
   const firstValue = chartData[0]?.value
   const lastValue = chartData[chartData.length - 1]?.value
   const change = chartData.length > 1 ? Math.round((lastValue - firstValue) * 10) / 10 : null
@@ -132,8 +135,25 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
                 : `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change)} ${metric.unit} desde el ${formatDate(chartData[0].date)}`}
             </p>
             <div className="mt-3">
-              <LineChart data={chartData} unit={metric.unit} />
+              <LineChart
+                data={chartData}
+                unit={metric.unit}
+                selectedDate={selectedPoint?.date ?? null}
+                onSelect={setSelectedDate}
+              />
             </div>
+            <p role="status" className="mt-2 text-center text-sm font-semibold text-slate-500">
+              {selectedPoint ? (
+                <>
+                  <span className="text-slate-900">
+                    {selectedPoint.value} {metric.unit}
+                  </span>{' '}
+                  · {formatDate(selectedPoint.date)}
+                </>
+              ) : (
+                'Toca un punto para ver su valor.'
+              )}
+            </p>
           </>
         )}
       </section>

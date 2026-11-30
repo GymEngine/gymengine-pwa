@@ -8,7 +8,7 @@ const WIDTH = 320
 const HEIGHT = 190
 const PADDING = { top: 24, right: 16, bottom: 30, left: 40 }
 
-function LineChart({ data, unit }) {
+function LineChart({ data, unit, selectedDate, onSelect }) {
   const titleId = useId()
 
   const times = data.map((point) => parseDate(point.date).getTime())
@@ -44,7 +44,7 @@ function LineChart({ data, unit }) {
   const last = data[data.length - 1]
 
   return (
-    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-labelledby={titleId} className="h-auto w-full">
+    <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-labelledby={titleId} className="h-auto w-full">
       <title id={titleId}>
         {data.length === 1
           ? `Una medida: ${last.value} ${unit} el ${formatDate(last.date)}`
@@ -64,9 +64,43 @@ function LineChart({ data, unit }) {
         <path d={linePath} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-brand-600" />
       )}
 
-      {points.map((point) => (
-        <circle key={point.date} cx={point.x} cy={point.y} r={point === lastPoint ? 5 : 3} className="fill-brand-600" />
-      ))}
+      {points.map((point) => {
+        const isSelected = point.date === selectedDate
+
+        function toggle() {
+          onSelect(isSelected ? null : point.date)
+        }
+
+        return (
+          <g
+            key={point.date}
+            role="button"
+            tabIndex={0}
+            aria-pressed={isSelected}
+            aria-label={`${formatDate(point.date)}: ${point.value} ${unit}`}
+            onClick={toggle}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault()
+                toggle()
+              }
+            }}
+            className="group cursor-pointer outline-none"
+          >
+            {/* Círculo invisible y más grande: el área que se puede tocar con el dedo */}
+            <circle cx={point.x} cy={point.y} r="14" className="fill-transparent" />
+            {/* Aro que solo se ve al enfocar con el teclado */}
+            <circle cx={point.x} cy={point.y} r="10" fill="none" strokeWidth="2" className="stroke-brand-600 opacity-0 group-focus-visible:opacity-100" />
+            <circle
+              cx={point.x}
+              cy={point.y}
+              r={isSelected ? 6 : point === lastPoint ? 5 : 3}
+              strokeWidth="2"
+              className={isSelected ? 'fill-accent-500 stroke-brand-600' : 'fill-brand-600 stroke-transparent'}
+            />
+          </g>
+        )
+      })}
 
       <text x={lastPoint.x} y={lastPoint.y - 10} textAnchor={lastPoint.x > WIDTH - 40 ? 'end' : 'middle'} className="fill-slate-900 text-[11px] font-bold">
         {last.value} {unit}
