@@ -1,8 +1,10 @@
+import { useId } from 'react'
 import { Check } from 'lucide-react'
 
 // Un ejercicio con sus series como botones 1, 2, 3...
 // Controlado: el padre guarda cuántas series van (completedSets) y recibe el nuevo número en onChange.
-function ExerciseRow({ exercise, completedSets, onChange, disabled }) {
+function ExerciseRow({ exercise, completedSets, onChange, weight, lastWeight, onWeightChange, disabled }) {
+  const weightId = useId()
   return (
     <div className="rounded-3xl bg-white p-4 ring-1 ring-brand-100">
       <div className="flex items-start justify-between gap-3">
@@ -35,6 +37,24 @@ function ExerciseRow({ exercise, completedSets, onChange, disabled }) {
           )
         })}
       </ul>
+
+      <div className="mt-3 flex items-center gap-3">
+        <label htmlFor={weightId} className="text-sm font-semibold text-slate-500">
+          Peso (kg)
+        </label>
+        <input
+          id={weightId}
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={6}
+          value={weight}
+          onChange={(event) => onWeightChange(event.target.value)}
+          disabled={disabled}
+          placeholder={lastWeight ? `Última vez: ${lastWeight}` : 'Opcional'}
+          className="w-36 rounded-2xl bg-white px-4 py-2 text-base ring-1 ring-brand-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-500 disabled:opacity-60"
+        />
+      </div>
     </div>
   )
 }

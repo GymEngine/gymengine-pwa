@@ -98,7 +98,7 @@ function getPlan(userId) {
 }
 
 function seedStore() {
-  return { 1: [{ date: addDays(toISODate(), -2), completedSets: 9, totalSets: 12 }] }
+  return { 1: [{ date: addDays(toISODate(), -2), completedSets: 9, totalSets: 12, weights: { 1: 60, 2: 35 } }] }
 }
 
 function readStore() {
@@ -118,6 +118,17 @@ function countSets(workout) {
   return workout.exercises.reduce((total, exercise) => total + exercise.sets, 0)
 }
 
+// Para cada ejercicio, el peso de la ÚLTIMA vez que lo registraste: { [idEjercicio]: kg }
+function getLastWeights(logs) {
+  const lastWeights = {}
+  for (const log of [...logs].reverse()) {
+    for (const [id, kg] of Object.entries(log.weights ?? {})) {
+      if (!(id in lastWeights)) lastWeights[id] = kg
+    }
+  }
+  return lastWeights
+}
+
 // ---------- Consultas ----------
 
 export async function getRoutine(userId) {
@@ -135,6 +146,7 @@ export async function getRoutine(userId) {
     todayKey: getTodayKey(),
     loggedToday: logs.some((log) => log.date === today),
     lastWorkout: logs.length > 0 ? logs[logs.length - 1] : null,
+    lastWeights: getLastWeights(logs),
     days: WEEK_DAYS.map((day) => ({ ...day, workout: plan[day.key] ?? null })),
   }
 }
@@ -150,7 +162,8 @@ export async function getTodayRoutine(userId) {
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
 // completed = { [idDelEjercicio]: seriesHechas }, por ejemplo { 1: 4, 2: 2 }
-export async function saveWorkout(userId, dayKey, completed) {
+// weights = { [idDelEjercicio]: kg }, opcional, por ejemplo { 1: 62.5 }
+export async function saveWorkout(userId, dayKey, completed, weights = {}) {
   await wait(800)
 
   const plan = getPlan(userId)
@@ -171,6 +184,15 @@ export async function saveWorkout(userId, dayKey, completed) {
   })
   if (!isValid) throw new WorkoutError('INVALID_DATA', 'No pudimos leer tu entrenamiento. Inténtalo de nuevo.')
 
+  // Los pesos también vienen del navegador: ejercicio que exista en ese día y un número razonable
+  const weightEntries = Object.entries(weights ?? {})
+  const areWeightsValid = weightEntries.every(([id, kg]) => {
+    return workout.exercises.some((item) => String(item.id) === id) && Number.isFinite(kg) && kg >= 0.5 && kg <= 500
+  })
+  if (!areWeightsValid) {
+    throw new WorkoutError('INVALID_WEIGHT', 'El peso debe ser un número entre 0.5 y 500 kg.')
+  }
+
   const store = readStore()
   const logs = store[userId] ?? []
   const today = toISODate()
@@ -184,7 +206,13 @@ export async function saveWorkout(userId, dayKey, completed) {
     throw new WorkoutError('EMPTY_WORKOUT', 'Marca al menos una serie para guardar tu entrenamiento.')
   }
 
-  const log = { date: today, dayKey, completedSets, totalSets: countSets(workout) }
+  // Solo se guarda el peso de los ejercicios en los que hiciste al menos una serie
+  const savedWeights = {}
+  for (const [id, kg] of weightEntries) {
+    if (completed[id] > 0) savedWeights[id] = Math.round(kg * 10) / 10
+  }
+
+  const log = { date: today, dayKey, completedSets, totalSets: countSets(workout), weights: savedWeights }
   store[userId] = [...logs, log]
   writeStore(store)
 
