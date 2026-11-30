@@ -76,6 +76,7 @@ export async function getProgress(userId) {
   const today = toISODate()
 
   return {
+    today,
     loggedToday: entries.some((entry) => entry.date === today),
     lastHeightCm: entries.length > 0 ? entries[entries.length - 1].heightCm : null,
     entries: entries.map((entry) => ({ ...entry, bmi: calcBmi(entry.weightKg, entry.heightCm) })),
