@@ -1,6 +1,6 @@
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const FAIL = { membership: false, routine: false }
+const FAIL = { membership: false }
 
 function dateFromToday(days) {
   const date = new Date()
@@ -21,17 +21,3 @@ export async function getMembership(userId) {
 
 
 
-export async function getTodayRoutine(userId) {
-  await wait(1800)
-  if (FAIL.routine) throw new Error('No pudimos cargar tu rutina de hoy.')
-  if (userId !== 1) return null
-  return {
-    name: 'Empuje · Pecho y hombros',
-    exercises: [
-      { id: 1, name: 'Press de banca', sets: 4, reps: 10 },
-      { id: 2, name: 'Press militar', sets: 3, reps: 12 },
-      { id: 3, name: 'Aperturas con mancuernas', sets: 3, reps: 15 },
-      { id: 4, name: 'Fondos en banco', sets: 3, reps: 12 },
-    ],
-  }
-}
