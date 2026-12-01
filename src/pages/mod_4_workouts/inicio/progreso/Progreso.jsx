@@ -7,6 +7,7 @@ import { addDays, formatDate } from '../../../../lib/dates'
 import LineChart from '../../../../components/LineChart'
 import MeasurementForm from '../../../../components/MeasurementForm'
 import WeightGoalSheet from '../../../../components/WeightGoalSheet'
+import DeleteMeasurementSheet from '../../../../components/DeleteMeasurementSheet'
 import Skeleton from '../../../../components/Skeleton'
 import ErrorState from '../../../../components/ErrorState'
 import EmptyCard from '../../../../components/EmptyCard'
@@ -28,6 +29,7 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(null)
   const [isGoalOpen, setIsGoalOpen] = useState(false)
+  const [dateToDelete, setDateToDelete] = useState(null)
 
   // La métrica viene de la URL (?metrica=grasa): se valida antes de usarla
   const metricParam = searchParams.get('metrica')
@@ -214,26 +216,45 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
                   <p className="font-bold">{entry.weightKg} kg</p>
                   <p className="text-sm text-slate-500">{formatDate(entry.date)}</p>
                 </div>
-                <p className="text-right text-sm font-semibold text-brand-700">
-                  IMC {entry.bmi}
-                  {entry.bodyFatPercent !== null && (
-                    <>
-                      <br />
-                      Grasa {entry.bodyFatPercent} %
-                    </>
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-brand-700">
+                    IMC {entry.bmi}
+                    {entry.bodyFatPercent !== null && (
+                      <>
+                        <br />
+                        Grasa {entry.bodyFatPercent} %
+                      </>
+                    )}
+                    {entry.waistCm !== null && (
+                      <>
+                        <br />
+                        Cintura {entry.waistCm} cm
+                      </>
+                    )}
+                  </p>
+                  {entry.date === progress.today && (
+                    <button
+                      type="button"
+                      onClick={() => setDateToDelete(entry.date)}
+                      aria-label="Eliminar el registro de hoy"
+                      className="mt-2 min-h-11 rounded-full px-4 text-sm font-bold text-red-600 ring-1 ring-red-100 transition active:scale-95"
+                    >
+                      Eliminar
+                    </button>
                   )}
-                  {entry.waistCm !== null && (
-                    <>
-                      <br />
-                      Cintura {entry.waistCm} cm
-                    </>
-                  )}
-                </p>
+                </div>
               </li>
             ))}
           </ul>
         </section>
       )}
+
+      <DeleteMeasurementSheet
+        date={dateToDelete}
+        userId={userId}
+        onClose={() => setDateToDelete(null)}
+        onDeleted={reload}
+      />
 
       <WeightGoalSheet
         open={isGoalOpen}

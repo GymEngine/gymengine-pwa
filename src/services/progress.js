@@ -169,3 +169,26 @@ export async function saveWeightGoal(userId, goalKg) {
 
   return rounded
 }
+
+// date = 'YYYY-MM-DD' del registro que se quiere borrar. Solo se puede borrar el de HOY.
+export async function deleteMeasurement(userId, date) {
+  await wait(600)
+
+  const today = toISODate()
+
+  if (date !== today) {
+    throw new MeasurementError('NOT_TODAY', 'Solo puedes eliminar el registro de hoy.')
+  }
+
+  const store = readStore()
+  const entries = store[userId] ?? []
+
+  if (!entries.some((entry) => entry.date === today)) {
+    throw new MeasurementError('NOT_FOUND', 'No encontramos tu registro de hoy. Puede que ya lo hayas eliminado.')
+  }
+
+  store[userId] = entries.filter((entry) => entry.date !== today)
+  writeStore(store)
+
+  return null
+}
