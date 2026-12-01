@@ -111,6 +111,19 @@ export async function getProgress(userId) {
 
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
+// Arma el registro de HOY (la fecha la pone el servidor) redondeando cada medida
+function buildTodayEntry(values) {
+  const waistCm = values.waistCm ?? null
+
+  return {
+    date: toISODate(),
+    weightKg: Math.round(values.weightKg * 10) / 10,
+    heightCm: Math.round(values.heightCm),
+    bodyFatPercent: values.bodyFatPercent === null ? null : Math.round(values.bodyFatPercent * 10) / 10,
+    waistCm: waistCm === null ? null : Math.round(waistCm * 10) / 10,
+  }
+}
+
 // values = { weightKg, heightCm, bodyFatPercent, waistCm }: números, o null si el campo (opcional) se dejó vacío
 export async function saveMeasurement(userId, values) {
   await wait(800)
@@ -126,23 +139,40 @@ export async function saveMeasurement(userId, values) {
   const today = toISODate()
 
   if (entries.some((entry) => entry.date === today)) {
-    throw new MeasurementError('ALREADY_LOGGED', 'Ya registraste tus medidas de hoy. Mañana podrás registrar otras.')
+    throw new MeasurementError('ALREADY_LOGGED', 'Ya hay un registro de hoy. Actualiza tus medidas en lugar de crear otro.')
   }
 
-  const waistCm = values.waistCm ?? null
-
-  const entry = {
-    date: today,
-    weightKg: Math.round(values.weightKg * 10) / 10,
-    heightCm: Math.round(values.heightCm),
-    bodyFatPercent: values.bodyFatPercent === null ? null : Math.round(values.bodyFatPercent * 10) / 10,
-    waistCm: waistCm === null ? null : Math.round(waistCm * 10) / 10,
-  }
+  const entry = buildTodayEntry(values)
 
   store[userId] = [...entries, entry]
   writeStore(store)
 
   return entry
+}
+
+// Corrige el registro de HOY. Si no existe, no lo crea: eso es trabajo de saveMeasurement.
+export async function updateMeasurement(userId, values) {
+  await wait(800)
+
+  const errors = validateMeasurement(values ?? {})
+  if (Object.keys(errors).length > 0) {
+    throw new MeasurementError('INVALID_DATA', 'Revisa los datos marcados en rojo.', errors)
+  }
+
+  const store = readStore()
+  const entries = store[userId] ?? []
+  const today = toISODate()
+
+  if (!entries.some((entry) => entry.date === today)) {
+    throw new MeasurementError('NOT_FOUND', 'Todavía no hay un registro de hoy para actualizar. Toca Guardar para crearlo.')
+  }
+
+  const updated = buildTodayEntry(values)
+
+  store[userId] = entries.map((entry) => (entry.date === today ? updated : entry))
+  writeStore(store)
+
+  return updated
 }
 
 // goalKg = número entre 20 y 300 (kg), o null para quitar la meta
