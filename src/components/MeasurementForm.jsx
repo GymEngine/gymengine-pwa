@@ -113,7 +113,7 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
           {formError}
         </p>
       )}
-      {isSaved && (
+      {isSaved && loggedToday && (
         <p role="status" className="mt-4 rounded-2xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-700">
           ¡Medidas guardadas!
         </p>
