@@ -3,11 +3,12 @@
 // con FastAPI vivirán en la base de datos.
 
 import { addDays, toISODate } from '../lib/dates'
-import { validateMeasurement } from '../lib/measurements'
+import { validateMeasurement, validateWeightGoal } from '../lib/measurements'
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const STORAGE_KEY = 'gym-measurements'
+const GOAL_STORAGE_KEY = 'gym-weight-goal'
 const FAIL = { progress: false }
 
 // Error con código. Si es INVALID_DATA, `fields` dice qué campos fallaron: { weightKg: 'mensaje' }
@@ -61,6 +62,23 @@ function writeStore(store) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
 }
 
+function readGoals() {
+  try {
+    const raw = localStorage.getItem(GOAL_STORAGE_KEY)
+    return raw ? JSON.parse(raw) : {}
+  } catch {
+    return {}
+  }
+}
+
+function writeGoals(goals) {
+  try {
+    localStorage.setItem(GOAL_STORAGE_KEY, JSON.stringify(goals))
+  } catch {
+    // Sin almacenamiento disponible
+  }
+}
+
 // Índice de masa corporal: kg / (metros al cuadrado), con 1 decimal
 function calcBmi(weightKg, heightCm) {
   const meters = heightCm / 100
@@ -75,11 +93,13 @@ export async function getProgress(userId) {
 
   const entries = readStore()[userId] ?? []
   const today = toISODate()
+  const goalWeightKg = readGoals()[userId] ?? null
 
   return {
     today,
     loggedToday: entries.some((entry) => entry.date === today),
     lastHeightCm: entries.length > 0 ? entries[entries.length - 1].heightCm : null,
+    goalWeightKg,
     // waistCm ?? null: los registros guardados antes de existir este campo no lo tienen (undefined)
     entries: entries.map((entry) => ({
       ...entry,
@@ -123,4 +143,29 @@ export async function saveMeasurement(userId, values) {
   writeStore(store)
 
   return entry
+}
+
+// goalKg = número entre 20 y 300 (kg), o null para quitar la meta
+export async function saveWeightGoal(userId, goalKg) {
+  await wait(500)
+
+  const goals = readGoals()
+
+  if (goalKg === null) {
+    delete goals[userId]
+    writeGoals(goals)
+    return null
+  }
+
+  // Lo que llega del navegador no es confiable: el servidor valida SIEMPRE
+  const error = validateWeightGoal(goalKg)
+  if (error) {
+    throw new MeasurementError('INVALID_GOAL', error)
+  }
+
+  const rounded = Math.round(goalKg * 10) / 10
+  goals[userId] = rounded
+  writeGoals(goals)
+
+  return rounded
 }

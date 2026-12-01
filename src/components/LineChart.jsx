@@ -8,15 +8,18 @@ const WIDTH = 320
 const HEIGHT = 190
 const PADDING = { top: 24, right: 16, bottom: 30, left: 40 }
 
-function LineChart({ data, unit, selectedDate, onSelect }) {
+function LineChart({ data, unit, selectedDate, onSelect, goal = null }) {
   const titleId = useId()
 
   const times = data.map((point) => parseDate(point.date).getTime())
   const values = data.map((point) => point.value)
 
+  // Si hay meta, se incluye en la escala para que la línea punteada nunca se salga del dibujo
+  const allValues = goal === null ? values : [...values, goal]
+
   // Un poco de aire arriba y abajo para que la línea no toque los bordes
-  const minValue = Math.floor(Math.min(...values) - 1)
-  const maxValue = Math.ceil(Math.max(...values) + 1)
+  const minValue = Math.floor(Math.min(...allValues) - 1)
+  const maxValue = Math.ceil(Math.max(...allValues) + 1)
   const minTime = times[0]
   const maxTime = times[times.length - 1]
 
@@ -36,6 +39,7 @@ function LineChart({ data, unit, selectedDate, onSelect }) {
   const points = data.map((point, index) => ({ ...point, x: scaleX(times[index]), y: scaleY(point.value) }))
   const linePath = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(' ')
   const lastPoint = points[points.length - 1]
+  const goalY = goal === null ? null : scaleY(goal)
 
   // Tres líneas guía horizontales: mínimo, medio y máximo
   const ticks = [minValue, (minValue + maxValue) / 2, maxValue]
@@ -49,6 +53,7 @@ function LineChart({ data, unit, selectedDate, onSelect }) {
         {data.length === 1
           ? `Una medida: ${last.value} ${unit} el ${formatDate(last.date)}`
           : `Evolución de ${first.value} ${unit} el ${formatDate(first.date)} a ${last.value} ${unit} el ${formatDate(last.date)}`}
+        {goal !== null ? `. Meta: ${goal} ${unit}` : ''}
       </title>
 
       {ticks.map((tick) => (
@@ -62,6 +67,28 @@ function LineChart({ data, unit, selectedDate, onSelect }) {
 
       {points.length > 1 && (
         <path d={linePath} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="stroke-brand-600" />
+      )}
+
+      {goal !== null && (
+        <g>
+          <line
+            x1={PADDING.left}
+            x2={WIDTH - PADDING.right}
+            y1={goalY}
+            y2={goalY}
+            strokeWidth="1.5"
+            strokeDasharray="4 4"
+            className="stroke-emerald-500"
+          />
+          <text
+            x={PADDING.left + 4}
+            y={goalY < PADDING.top + 12 ? goalY + 12 : goalY - 5}
+            textAnchor="start"
+            className="fill-emerald-700 text-[10px] font-bold"
+          >
+            Meta {goal} {unit}
+          </text>
+        </g>
       )}
 
       {points.map((point) => {

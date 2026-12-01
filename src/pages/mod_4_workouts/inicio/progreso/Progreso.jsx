@@ -6,6 +6,7 @@ import { getProgress } from '../../../../services/progress'
 import { addDays, formatDate } from '../../../../lib/dates'
 import LineChart from '../../../../components/LineChart'
 import MeasurementForm from '../../../../components/MeasurementForm'
+import WeightGoalSheet from '../../../../components/WeightGoalSheet'
 import Skeleton from '../../../../components/Skeleton'
 import ErrorState from '../../../../components/ErrorState'
 import EmptyCard from '../../../../components/EmptyCard'
@@ -26,6 +27,7 @@ const DEFAULT_RANGE = RANGES[2]
 function ProgressView({ userId, progress, isRefreshing, reload }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const [selectedDate, setSelectedDate] = useState(null)
+  const [isGoalOpen, setIsGoalOpen] = useState(false)
 
   // La métrica viene de la URL (?metrica=grasa): se valida antes de usarla
   const metricParam = searchParams.get('metrica')
@@ -77,6 +79,14 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
   const lastValue = chartData[chartData.length - 1]?.value
   const change = chartData.length > 1 ? Math.round((lastValue - firstValue) * 10) / 10 : null
   const history = [...entries].reverse()
+
+  const isWeightMetric = metric.key === 'peso'
+  const goalWeightKg = progress.goalWeightKg
+  const latestWeight = entries.length > 0 ? entries[entries.length - 1].weightKg : null
+  const goalDiff =
+    goalWeightKg !== null && latestWeight !== null
+      ? Math.round((latestWeight - goalWeightKg) * 10) / 10
+      : null
 
   return (
     <div className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
@@ -141,6 +151,7 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
                 unit={metric.unit}
                 selectedDate={selectedPoint?.date ?? null}
                 onSelect={setSelectedDate}
+                goal={isWeightMetric ? goalWeightKg : null}
               />
             </div>
             <p role="status" className="mt-2 text-center text-sm font-semibold text-slate-500">
@@ -156,6 +167,31 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
               )}
             </p>
           </>
+        )}
+
+        {isWeightMetric && (
+          <div
+            className={`mt-4 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm ${
+              goalDiff === 0 ? 'bg-emerald-50 text-emerald-700' : 'bg-brand-50 text-brand-700'
+            }`}
+          >
+            <p className="min-w-0 font-semibold">
+              {goalWeightKg === null
+                ? 'Sin meta de peso definida.'
+                : goalDiff === null
+                  ? `Meta: ${goalWeightKg} kg · Registra tu peso para ver cuánto te falta.`
+                  : goalDiff === 0
+                    ? `¡Meta alcanzada! Estás en ${goalWeightKg} kg.`
+                    : `Te faltan ${Math.abs(goalDiff)} kg para llegar a ${goalWeightKg} kg.`}
+            </p>
+            <button
+              type="button"
+              onClick={() => setIsGoalOpen(true)}
+              className="min-h-11 shrink-0 rounded-full bg-white px-4 py-2 text-xs font-bold text-brand-700 ring-1 ring-brand-100 transition active:scale-95"
+            >
+              {goalWeightKg === null ? 'Definir meta' : 'Editar'}
+            </button>
+          </div>
         )}
       </section>
 
@@ -198,6 +234,14 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
           </ul>
         </section>
       )}
+
+      <WeightGoalSheet
+        open={isGoalOpen}
+        onClose={() => setIsGoalOpen(false)}
+        userId={userId}
+        currentGoal={goalWeightKg}
+        onSaved={reload}
+      />
     </div>
   )
 }

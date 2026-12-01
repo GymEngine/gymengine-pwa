@@ -35,3 +35,16 @@ export function validateMeasurement(values) {
 
   return errors
 }
+
+// Valida una meta de peso (mismas reglas de rango que el peso: 20 a 300 kg)
+export function validateWeightGoal(value) {
+  const rule = LIMITS.weightKg
+
+  if (value === null || value === undefined) return 'Escribe tu meta de peso.'
+  if (typeof value !== 'number' || Number.isNaN(value)) return 'Usa solo números, por ejemplo 75'
+  if (value < rule.min || value > rule.max) {
+    return `La meta debe estar entre ${rule.min} y ${rule.max} ${rule.unit}.`
+  }
+
+  return ''
+}
