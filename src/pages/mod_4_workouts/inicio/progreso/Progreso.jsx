@@ -30,6 +30,7 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
   const [selectedDate, setSelectedDate] = useState(null)
   const [isGoalOpen, setIsGoalOpen] = useState(false)
   const [dateToDelete, setDateToDelete] = useState(null)
+  const [formKey, setFormKey] = useState(0)
 
   // La métrica viene de la URL (?metrica=grasa): se valida antes de usarla
   const metricParam = searchParams.get('metrica')
@@ -81,6 +82,13 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
   const lastValue = chartData[chartData.length - 1]?.value
   const change = chartData.length > 1 ? Math.round((lastValue - firstValue) * 10) / 10 : null
   const history = [...entries].reverse()
+  const todayEntry = entries.find((entry) => entry.date === progress.today) ?? null
+
+  // Al borrar el registro de hoy se reinicia el formulario (cambia su key) para soltar lo que había escrito
+  function handleDeleted() {
+    reload()
+    setFormKey((current) => current + 1)
+  }
 
   const isWeightMetric = metric.key === 'peso'
   const goalWeightKg = progress.goalWeightKg
@@ -199,9 +207,10 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
 
       <div className="mt-6">
         <MeasurementForm
+          key={formKey}
           userId={userId}
           defaultHeight={progress.lastHeightCm}
-          loggedToday={progress.loggedToday}
+          todayEntry={todayEntry}
           onSaved={reload}
         />
       </div>
@@ -253,7 +262,7 @@ function ProgressView({ userId, progress, isRefreshing, reload }) {
         date={dateToDelete}
         userId={userId}
         onClose={() => setDateToDelete(null)}
-        onDeleted={reload}
+        onDeleted={handleDeleted}
       />
 
       <WeightGoalSheet

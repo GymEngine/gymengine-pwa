@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { LIMITS, parseDecimal, validateMeasurement } from '../lib/measurements'
-import { MeasurementError, saveMeasurement } from '../services/progress'
+import { MeasurementError, saveMeasurement, updateMeasurement } from '../services/progress'
 import MeasureField from './MeasureField'
 
 // Los cuatro campos del formulario: nombre en el estado → nombre en el servicio
@@ -11,19 +11,36 @@ const FIELDS = [
   { name: 'waist', key: 'waistCm', label: 'Cintura', optional: true },
 ]
 
-function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
-  const [values, setValues] = useState({
-    weight: '',
-    height: defaultHeight ? String(defaultHeight) : '',
-    bodyFat: '',
-    waist: '',
-  })
+// Convierte un número guardado (o null) en el texto de un campo
+function toText(value) {
+  return value === null ? '' : String(value)
+}
+
+// todayEntry = el registro de hoy, o null si todavía no hay. Con registro, el formulario ACTUALIZA; sin él, CREA.
+function MeasurementForm({ userId, defaultHeight, todayEntry, onSaved }) {
+  // `edits` guarda SOLO lo que el usuario escribió. Lo demás se deriva (no se copia a otro estado)
+  const [edits, setEdits] = useState({})
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
   const [serverErrors, setServerErrors] = useState({})
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isSaved, setIsSaved] = useState(false)
+  const [savedMessage, setSavedMessage] = useState('')
+
+  const isUpdating = todayEntry !== null
+
+  // Valor base: lo ya guardado hoy (si existe) o campos vacíos con la altura de siempre
+  const base = isUpdating
+    ? {
+        weight: toText(todayEntry.weightKg),
+        height: toText(todayEntry.heightCm),
+        bodyFat: toText(todayEntry.bodyFatPercent),
+        waist: toText(todayEntry.waistCm),
+      }
+    : { weight: '', height: toText(defaultHeight ?? null), bodyFat: '', waist: '' }
+
+  // Lo que se ve en cada campo: lo que editó el usuario, o si no, el valor base
+  const values = { ...base, ...edits }
 
   // Datos derivados: se calculan en cada render con lo que hay escrito
   const errors = validateMeasurement({
@@ -34,9 +51,9 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
   })
 
   function handleChange(field, text) {
-    setValues((current) => ({ ...current, [field.name]: text }))
+    setEdits((current) => ({ ...current, [field.name]: text }))
     setServerErrors((current) => ({ ...current, [field.key]: undefined }))
-    setIsSaved(false)
+    setSavedMessage('')
   }
 
   function handleBlur(field) {
@@ -58,22 +75,27 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
 
     setIsSubmitting(true)
 
+    const payload = {
+      weightKg: parseDecimal(values.weight),
+      heightCm: parseDecimal(values.height),
+      bodyFatPercent: parseDecimal(values.bodyFat),
+      waistCm: parseDecimal(values.waist),
+    }
+
     try {
-      await saveMeasurement(userId, {
-        weightKg: parseDecimal(values.weight),
-        heightCm: parseDecimal(values.height),
-        bodyFatPercent: parseDecimal(values.bodyFat),
-        waistCm: parseDecimal(values.waist),
-      })
-      setIsSaved(true)
-      setValues((current) => ({ ...current, weight: '', bodyFat: '', waist: '' }))
+      if (isUpdating) {
+        await updateMeasurement(userId, payload)
+      } else {
+        await saveMeasurement(userId, payload)
+      }
+      setSavedMessage(isUpdating ? '¡Medidas actualizadas!' : '¡Medidas guardadas!')
       setTouched({})
       setSubmitted(false)
     } catch (err) {
       if (err instanceof MeasurementError && err.code === 'INVALID_DATA') {
         setServerErrors(err.fields)
       } else {
-        setFormError(err.message)
+        setFormError(err instanceof MeasurementError ? err.message : 'No pudimos guardar tus medidas. Inténtalo de nuevo.')
       }
     } finally {
       onSaved()
@@ -83,10 +105,14 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-3xl bg-white p-5 ring-1 ring-brand-100">
-      <h2 className="text-lg font-extrabold">Registrar medidas</h2>
-      <p className="mt-1 text-sm text-slate-500">Una vez al día. Solo el peso y la altura son obligatorios.</p>
+      <h2 className="text-lg font-extrabold">{isUpdating ? 'Tus medidas de hoy' : 'Registrar medidas'}</h2>
+      <p className="mt-1 text-sm text-slate-500">
+        {isUpdating
+          ? 'Ya registraste hoy. Si te equivocaste, corrígelas y toca Actualizar.'
+          : 'Un registro por día. Solo el peso y la altura son obligatorios.'}
+      </p>
 
-      <fieldset disabled={isSubmitting || loggedToday} className="mt-4 space-y-4">
+      <fieldset disabled={isSubmitting} className="mt-4 space-y-4">
         {FIELDS.map((field) => (
           <MeasureField
             key={field.name}
@@ -104,7 +130,7 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
           type="submit"
           className="w-full rounded-full bg-brand-600 px-6 py-4 font-bold text-white transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-500"
         >
-          {isSubmitting ? 'Guardando…' : loggedToday ? 'Medidas de hoy registradas ✓' : 'Guardar medidas'}
+          {isSubmitting ? 'Guardando…' : isUpdating ? 'Actualizar medidas de hoy' : 'Guardar medidas'}
         </button>
       </fieldset>
 
@@ -113,9 +139,9 @@ function MeasurementForm({ userId, defaultHeight, loggedToday, onSaved }) {
           {formError}
         </p>
       )}
-      {isSaved && loggedToday && (
+      {savedMessage && (
         <p role="status" className="mt-4 rounded-2xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-700">
-          ¡Medidas guardadas!
+          {savedMessage}
         </p>
       )}
     </form>
