@@ -3,6 +3,7 @@ import { parseDecimal, validateWeightGoal } from '../lib/measurements'
 import { MeasurementError, saveWeightGoal } from '../services/progress'
 import BottomSheet from './BottomSheet'
 import MeasureField from './MeasureField'
+import { LIMITS } from '../lib/measurements'
 
 function WeightGoalForm({ userId, currentGoal, onClose, onSaved }) {
   const [text, setText] = useState(currentGoal !== null ? String(currentGoal) : '')
@@ -31,11 +32,7 @@ function WeightGoalForm({ userId, currentGoal, onClose, onSaved }) {
       await saveWeightGoal(userId, parseDecimal(text))
       onClose()
     } catch (err) {
-      if (err instanceof MeasurementError && err.code === 'INVALID_GOAL') {
-        setServerError(err.message)
-      } else {
-        setServerError(err.message || 'No pudimos guardar tu meta. Inténtalo de nuevo.')
-      }
+      setServerError(err instanceof MeasurementError ? err.message : 'No pudimos guardar tu meta. Inténtalo de nuevo.',)
     } finally {
       onSaved()
       setIsSubmitting(false)
@@ -49,7 +46,7 @@ function WeightGoalForm({ userId, currentGoal, onClose, onSaved }) {
       await saveWeightGoal(userId, null)
       onClose()
     } catch (err) {
-      setServerError(err.message || 'No pudimos quitar tu meta. Inténtalo de nuevo.')
+      setServerError(err instanceof MeasurementError ? err.message : 'No pudimos quitar tu meta. Inténtalo de nuevo.',)
     } finally {
       onSaved()
       setIsSubmitting(false)
@@ -108,7 +105,7 @@ function WeightGoalSheet({ open, onClose, userId, currentGoal, onSaved }) {
       title={currentGoal !== null ? 'Editar meta de peso' : 'Definir meta de peso'}
     >
       <p className="mt-2 text-sm text-slate-500">
-        Elige un objetivo entre 20 y 300 kg. Se mostrará como línea punteada en tu gráfico de peso.
+        Elige un objetivo entre {LIMITS.weightKg.min} y {LIMITS.weightKg.max} kg. Se mostrará como línea punteada en tu gráfico de peso.
       </p>
       {open && (
         <WeightGoalForm
