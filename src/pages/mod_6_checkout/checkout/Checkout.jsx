@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CircleCheck } from 'lucide-react'
 import { useAuth } from '../../../hooks/useAuth'
@@ -19,6 +19,7 @@ function CheckoutForm({ summary, userId, onPaid }) {
   const [submitted, setSubmitted] = useState(false)
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const attemptKeyRef = useRef(null)
 
   // Derivado: el total mostrado se calcula según el cupón devuelto por el servidor
   const totalCents = coupon ? coupon.totalCents : plan.priceCents
@@ -34,11 +35,22 @@ function CheckoutForm({ summary, userId, onPaid }) {
 
     setIsSubmitting(true)
 
+    // crypto.randomUUID solo existe en HTTPS/localhost; si abren el sitio por IP local (http://192.168...),
+    // usamos un respaldo corto (solo es una clave para evitar cobros duplicados, no un secreto).
+    if (attemptKeyRef.current === null) {
+      attemptKeyRef.current = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+    }
+
     try {
-      // Solo mandamos QUÉ plan, CON QUÉ método y el TEXTO del código. El descuento, precio y fechas los decide el servidor.
-      const result = await purchasePlan(userId, plan.id, method, coupon?.code ?? '')
+      // Solo mandamos QUÉ plan, CON QUÉ método, el TEXTO del código y la clave del intento. El descuento, precio y fechas los decide el servidor.
+      const result = await purchasePlan(userId, plan.id, method, coupon?.code ?? '', attemptKeyRef.current)
       onPaid(result)
     } catch (err) {
+      // Si el servidor respondió con GymError (rechazo conocido), ese intento terminó y el próximo llevará clave nueva.
+      // Si el error es desconocido (p. ej. corte de red), NO borramos la clave: al reintentar el servidor evitará cobrar dos veces.
+      if (err instanceof GymError) {
+        attemptKeyRef.current = null
+      }
       setFormError(err instanceof GymError ? err.message : 'No pudimos procesar tu pago. Inténtalo de nuevo.')
     } finally {
       setIsSubmitting(false)
