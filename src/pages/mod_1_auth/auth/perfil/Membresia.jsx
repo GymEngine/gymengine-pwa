@@ -1,16 +1,18 @@
+import { useCallback } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useAsync } from '../../../../hooks/useAsync'
-import { getPlans } from '../../../../services/gym'
+import { getMembership, getPlans } from '../../../../services/gym'
+import { daysUntil } from '../../../../lib/dates'
 import PageHeader from '../../../../components/PageHeader'
+import MembershipPanel from '../../../../components/MembershipPanel'
 import PlanCard from '../../../../components/PlanCard'
 import Skeleton from '../../../../components/Skeleton'
 import ErrorState from '../../../../components/ErrorState'
 import EmptyCard from '../../../../components/EmptyCard'
-import MembershipSection from '../../../mod_4_workouts/inicio/MembershipSection'
 
 // Cada sección pide SUS datos: si fallan los planes, tu membresía se sigue viendo (y al revés)
-function PlansSection() {
+function PlansSection({ currentPlanId }) {
   const { data: plans, error, isLoading, reload } = useAsync(getPlans)
 
   if (isLoading) {
@@ -28,7 +30,7 @@ function PlansSection() {
     <ul className="space-y-3">
       {plans.map((plan) => (
         <li key={plan.id}>
-          <PlanCard plan={plan} />
+          <PlanCard plan={plan} isCurrent={plan.id === currentPlanId} />
         </li>
       ))}
     </ul>
@@ -37,18 +39,29 @@ function PlansSection() {
 
 function Membresia() {
   const { user } = useAuth()
+  const fetchMembership = useCallback(() => getMembership(user.id), [user.id])
+  const { data: membership, error, isLoading, isRefreshing, reload } = useAsync(fetchMembership)
+
+  // Solo cuenta como "actual" si sigue vigente; una membresía vencida no marca ningún plan
+  const currentPlanId = membership && daysUntil(membership.endDate) > 0 ? membership.planId : null
 
   return (
     <>
       <PageHeader title="Membresía y planes" />
 
       <section className="mt-5">
-        <MembershipSection userId={user.id} />
+        <MembershipPanel
+          membership={membership}
+          error={error}
+          isLoading={isLoading}
+          isRefreshing={isRefreshing}
+          onRetry={reload}
+        />
       </section>
 
       <section className="mt-8">
         <h2 className="mb-3 text-lg font-extrabold">Elige un plan</h2>
-        <PlansSection />
+        <PlansSection currentPlanId={currentPlanId} />
       </section>
 
       <Link
