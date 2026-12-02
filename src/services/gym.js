@@ -124,6 +124,20 @@ export async function getPayments(userId) {
   return [...payments].reverse()
 }
 
+// Busca SOLO entre los pagos de este usuario: si el id no existe o pertenece a otra persona,
+// responde igual (NOT_FOUND) para no revelar que ese comprobante existe.
+// En el backend real el userId saldrá del token y se responderá 404, no 403.
+export async function getPayment(userId, paymentId) {
+  await wait(500)
+  if (FAIL.payments) throw new Error('No pudimos cargar el comprobante.')
+
+  const payments = readStore()[userId]?.payments ?? []
+  const payment = payments.find((item) => item.id === paymentId)
+  if (!payment) throw new GymError('NOT_FOUND', 'No encontramos ese comprobante.')
+
+  return payment
+}
+
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
 // El navegador manda SOLO el plan y el método. El precio y las fechas los decide el servidor.
