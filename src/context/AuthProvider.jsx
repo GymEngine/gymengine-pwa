@@ -31,8 +31,15 @@ function AuthProvider({ children }) {
     
   }
 
+  // Mezcla cambios en el usuario de la sesión (por ejemplo, el nombre) y los vuelve a guardar
+  function updateUser(changes) {
+    const updatedUser = { ...user, ...changes }
+    saveSession(updatedUser)
+    setUser(updatedUser)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loggedOut, login, register, logout }}> {/* provee el contexto de autenticación a los componentes hijos */}
+    <AuthContext.Provider value={{ user, loggedOut, login, register, updateUser, logout }}> {/* provee el contexto de autenticación a los componentes hijos */}
       {children}
     </AuthContext.Provider>
   )

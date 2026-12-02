@@ -10,7 +10,7 @@ export async function login(email, password) {
     throw new Error('Correo o contraseña incorrectos')
   }
 
-  return { id: 1, firstName: 'Darki', email }
+  return { id: 1, firstName: 'Darki', lastName: 'Demo', email }
 }
 
 export async function register(data) {
@@ -20,7 +20,7 @@ export async function register(data) {
     throw new Error('Este correo ya está registrado')
   }
 
-  return { id: 2, firstName: data.firstName, email: data.email }
+  return { id: 2, firstName: data.firstName, lastName: data.lastName ?? '', email: data.email }
 }
 
 
