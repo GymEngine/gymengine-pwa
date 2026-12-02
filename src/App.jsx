@@ -36,6 +36,12 @@ import GuestOnly from './components/GuestOnly' //verifica si el usuario esta aut
 import DetalleClase from './pages/mod_2_catalogs/clases/DetalleClase'
 import MisReservas from './pages/mod_2_catalogs/clases/MisReservas'
 
+import FocusLayout from './layouts/FocusLayout'
+
+import Membresia from './pages/mod_1_auth/auth/perfil/Membresia'
+import Pagos from './pages/mod_1_auth/auth/perfil/Pagos'
+import Checkout from './pages/mod_6_checkout/checkout/Checkout'
+
 function App() {
   return (
     <BrowserRouter>
@@ -65,6 +71,15 @@ function App() {
               <Route path="/progreso" element={<Progreso />} />
               <Route path="/perfil" element={<Perfil />} />
               <Route path="/perfil/editar" element={<EditarPerfil />} />
+              <Route path="/perfil" element={<Perfil />} />
+              <Route path="/perfil/editar" element={<EditarPerfil />} />
+              <Route path="/perfil/membresia" element={<Membresia />} />
+              <Route path="/perfil/pagos" element={<Pagos />} />
+            </Route>
+
+              {/* Flujo crítico: privado, pero SIN barra inferior */}
+            <Route element={<FocusLayout />}>
+              <Route path="/checkout/:planId" element={<Checkout />} />
             </Route>
           </Route>
           
