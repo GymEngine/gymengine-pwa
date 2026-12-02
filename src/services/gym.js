@@ -77,6 +77,34 @@ function writeStore(store) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store))
 }
 
+// Cupones definidos en el SERVIDOR como lista (nunca un objeto indexado por texto del usuario).
+const COUPONS = [
+  { code: 'GYM10', percent: 10, firstPurchaseOnly: false },
+  { code: 'PRIMERA20', percent: 20, firstPurchaseOnly: true },
+]
+
+function calcDiscount(account, plan, rawCode) {
+  const code = String(rawCode ?? '').trim().toUpperCase()
+  if (code === '') {
+    return { code: '', percent: 0, discountCents: 0, totalCents: plan.priceCents }
+  }
+
+  const coupon = COUPONS.find((item) => item.code === code)
+  if (!coupon) throw new GymError('INVALID_COUPON', 'Ese código no es válido.')
+
+  if (coupon.firstPurchaseOnly && account.payments.length > 0) {
+    throw new GymError('COUPON_NOT_ELIGIBLE', 'Ese código es solo para tu primera compra.')
+  }
+
+  const discountCents = Math.round((plan.priceCents * coupon.percent) / 100)
+  return {
+    code: coupon.code,
+    percent: coupon.percent,
+    discountCents,
+    totalCents: plan.priceCents - discountCents,
+  }
+}
+
 // Regla de negocio: si la membresía sigue vigente, el plan nuevo se SUMA al final; si ya venció, cuenta desde hoy.
 function calcPeriod(membership, plan) {
   const isActive = membership !== null && daysUntil(membership.endDate) > 0
@@ -140,8 +168,23 @@ export async function getPayment(userId, paymentId) {
 
 // ---------- Acciones (aquí el "servidor" aplica las reglas) ----------
 
-// El navegador manda SOLO el plan y el método. El precio y las fechas los decide el servidor.
-export async function purchasePlan(userId, planId, method) {
+// Valida un cupón y calcula el descuento sin guardar nada. El total final siempre se recalcula al pagar.
+export async function applyCoupon(userId, planId, couponCode) {
+  await wait(600)
+
+  const plan = PLANS.find((item) => item.id === planId)
+  if (!plan) throw new GymError('NOT_FOUND', 'No encontramos ese plan.')
+
+  if (String(couponCode ?? '').trim() === '') {
+    throw new GymError('INVALID_COUPON', 'Escribe tu código.')
+  }
+
+  const account = readStore()[userId] ?? { membership: null, payments: [] }
+  return calcDiscount(account, plan, couponCode)
+}
+
+// El navegador manda SOLO el plan, el método y el código escrito. El precio, descuento y fechas los decide el servidor.
+export async function purchasePlan(userId, planId, method, couponCode = '') {
   await wait(1200)
 
   const plan = PLANS.find((item) => item.id === planId)
@@ -151,19 +194,24 @@ export async function purchasePlan(userId, planId, method) {
     throw new GymError('INVALID_METHOD', 'Elige un método de pago.')
   }
 
+  const store = readStore()
+  const account = store[userId] ?? { membership: null, payments: [] }
+  // El servidor vuelve a validar el cupón y recalcula: nunca confía en un monto del navegador.
+  const discount = calcDiscount(account, plan, couponCode)
+
   if (SIMULATE_DECLINE) {
     throw new GymError('PAYMENT_DECLINED', 'Tu pago no pudo procesarse. Prueba con otro método.')
   }
 
-  const store = readStore()
-  const account = store[userId] ?? { membership: null, payments: [] }
   const period = calcPeriod(account.membership, plan)
 
   const payment = {
     id: `pay-${Date.now()}`,
     date: toISODate(),
     planName: plan.name,
-    amountCents: plan.priceCents,
+    amountCents: discount.totalCents,
+    couponCode: discount.code,
+    discountCents: discount.discountCents,
     method,
     status: 'paid',
   }

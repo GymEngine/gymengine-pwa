@@ -7,17 +7,21 @@ import { GymError, getCheckoutSummary, purchasePlan } from '../../../services/gy
 import { formatMoney } from '../../../lib/billing'
 import { formatDate } from '../../../lib/dates'
 import PageHeader from '../../../components/PageHeader'
+import CouponField from '../../../components/CouponField'
 import PaymentMethodPicker from '../../../components/PaymentMethodPicker'
 import Skeleton from '../../../components/Skeleton'
 import ErrorState from '../../../components/ErrorState'
 
 function CheckoutForm({ summary, userId, onPaid }) {
   const { plan } = summary
+  const [coupon, setCoupon] = useState(null)
   const [method, setMethod] = useState('')
   const [submitted, setSubmitted] = useState(false)
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  // Derivado: el total mostrado se calcula según el cupón devuelto por el servidor
+  const totalCents = coupon ? coupon.totalCents : plan.priceCents
   // Derivado: el error del método se ve solo después de intentar pagar sin elegir
   const methodError = submitted && method === '' ? 'Elige un método de pago.' : ''
 
@@ -31,8 +35,8 @@ function CheckoutForm({ summary, userId, onPaid }) {
     setIsSubmitting(true)
 
     try {
-      // Solo mandamos QUÉ plan y CON QUÉ método. El precio y las fechas los decide el servidor.
-      const result = await purchasePlan(userId, plan.id, method)
+      // Solo mandamos QUÉ plan, CON QUÉ método y el TEXTO del código. El descuento, precio y fechas los decide el servidor.
+      const result = await purchasePlan(userId, plan.id, method, coupon?.code ?? '')
       onPaid(result)
     } catch (err) {
       setFormError(err instanceof GymError ? err.message : 'No pudimos procesar tu pago. Inténtalo de nuevo.')
@@ -52,12 +56,33 @@ function CheckoutForm({ summary, userId, onPaid }) {
           </div>
           <p className="text-xl font-extrabold text-brand-700">{formatMoney(plan.priceCents)}</p>
         </div>
+        {coupon && (
+          <dl className="mt-3 space-y-1 border-t border-brand-100 pt-3 text-sm">
+            <div className="flex justify-between">
+              <dt className="text-slate-500">Descuento ({coupon.code})</dt>
+              <dd className="font-semibold text-emerald-700">−{formatMoney(coupon.discountCents)}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="font-bold">Total</dt>
+              <dd className="font-extrabold">{formatMoney(totalCents)}</dd>
+            </div>
+          </dl>
+        )}
         <p className="mt-3 rounded-2xl bg-brand-50 px-4 py-3 text-sm font-semibold text-brand-700">
           {summary.extendsCurrent
             ? `Se suma al final de tu membresía actual. Nuevo vencimiento: ${formatDate(summary.endDate)}.`
             : `Empieza hoy y vence el ${formatDate(summary.endDate)}.`}
         </p>
       </section>
+
+      <CouponField
+        userId={userId}
+        planId={plan.id}
+        applied={coupon}
+        onApplied={setCoupon}
+        onRemoved={() => setCoupon(null)}
+        disabled={isSubmitting}
+      />
 
       <PaymentMethodPicker value={method} onChange={setMethod} error={methodError} disabled={isSubmitting} />
 
@@ -76,7 +101,7 @@ function CheckoutForm({ summary, userId, onPaid }) {
         disabled={isSubmitting}
         className="w-full rounded-full bg-brand-600 px-6 py-4 font-bold text-white transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-500"
       >
-        {isSubmitting ? 'Procesando pago…' : `Pagar ${formatMoney(plan.priceCents)}`}
+        {isSubmitting ? 'Procesando pago…' : `Pagar ${formatMoney(totalCents)}`}
       </button>
     </form>
   )
@@ -141,7 +166,9 @@ function Checkout() {
           </>
         )}
 
-        {!isLoading && !error && summary && <CheckoutForm summary={summary} userId={user.id} onPaid={setReceipt} />}
+        {!isLoading && !error && summary && (
+          <CheckoutForm key={summary.plan.id} summary={summary} userId={user.id} onPaid={setReceipt} />
+        )}
       </div>
     </>
   )
