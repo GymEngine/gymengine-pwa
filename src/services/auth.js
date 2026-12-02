@@ -24,6 +24,7 @@ export async function register(data) {
 }
 
 
+// eslint-disable-next-line no-unused-vars -- mock: con FastAPI el correo se enviará al backend
 export async function requestPasswordReset(_email) {
   await wait(800)
 
