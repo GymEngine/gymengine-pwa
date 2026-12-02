@@ -183,9 +183,26 @@ export async function applyCoupon(userId, planId, couponCode) {
   return calcDiscount(account, plan, couponCode)
 }
 
-// El navegador manda SOLO el plan, el método y el código escrito. El precio, descuento y fechas los decide el servidor.
-export async function purchasePlan(userId, planId, method, couponCode = '') {
+// El navegador manda SOLO el plan, el método, el código escrito y la clave de idempotencia del intento.
+// El precio, descuento y fechas los decide el servidor.
+export async function purchasePlan(userId, planId, method, couponCode = '', idempotencyKey = '') {
   await wait(1200)
+
+  // Solo letras, números y guiones (8 a 64 caracteres): así tampoco se cuelan llaves raras como "__proto__".
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(String(idempotencyKey))) {
+    throw new GymError('INVALID_REQUEST', 'No pudimos procesar tu pago. Inténtalo de nuevo.')
+  }
+
+  // Lectura y escritura final ocurren SIN ningún await en medio: eso vuelve la operación "atómica" en el mock
+  // (en una base de datos real se logra con una restricción UNIQUE sobre la clave de idempotencia).
+  const store = readStore()
+  const account = store[userId] ?? { membership: null, payments: [], idempotency: {} }
+
+  // Antes de las demás validaciones: si la clave ya se procesó, devolvemos el resultado original sin volver a cobrar.
+  const previous = account.idempotency && Object.hasOwn(account.idempotency, idempotencyKey)
+    ? account.idempotency[idempotencyKey]
+    : null
+  if (previous) return previous
 
   const plan = PLANS.find((item) => item.id === planId)
   if (!plan) throw new GymError('NOT_FOUND', 'No encontramos ese plan.')
@@ -194,11 +211,10 @@ export async function purchasePlan(userId, planId, method, couponCode = '') {
     throw new GymError('INVALID_METHOD', 'Elige un método de pago.')
   }
 
-  const store = readStore()
-  const account = store[userId] ?? { membership: null, payments: [] }
   // El servidor vuelve a validar el cupón y recalcula: nunca confía en un monto del navegador.
   const discount = calcDiscount(account, plan, couponCode)
 
+  // Un pago rechazado NO guarda la clave de idempotencia, así la persona puede volver a intentarlo.
   if (SIMULATE_DECLINE) {
     throw new GymError('PAYMENT_DECLINED', 'Tu pago no pudo procesarse. Prueba con otro método.')
   }
@@ -216,9 +232,14 @@ export async function purchasePlan(userId, planId, method, couponCode = '') {
     status: 'paid',
   }
   const membership = { planId: plan.id, plan: plan.name, endDate: period.endDate }
+  const result = { payment, membership }
 
-  store[userId] = { membership, payments: [...account.payments, payment] }
+  store[userId] = {
+    membership,
+    payments: [...account.payments, payment],
+    idempotency: { ...account.idempotency, [idempotencyKey]: result },
+  }
   writeStore(store)
 
-  return { payment, membership }
+  return result
 }
