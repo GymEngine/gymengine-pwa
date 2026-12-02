@@ -1,5 +1,6 @@
 import { useCallback } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useAsync } from '../../../../hooks/useAsync'
 import { getPayments } from '../../../../services/gym'
@@ -86,22 +87,27 @@ function Pagos() {
             ) : (
               <ul className={`space-y-3 ${isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}`}>
                 {visiblePayments.map((payment) => (
-                  <li
-                    key={payment.id}
-                    className="flex items-center justify-between gap-3 rounded-3xl bg-white p-4 ring-1 ring-brand-100"
-                  >
-                    <div>
-                      <p className="font-bold">{payment.planName}</p>
-                      <p className="text-sm text-slate-500">
-                        {formatDate(payment.date)} · {methodShortLabel(payment.method)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-extrabold">{formatMoney(payment.amountCents)}</p>
-                      <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
-                        Pagado
-                      </span>
-                    </div>
+                  <li key={payment.id}>
+                    <Link
+                      to={`/perfil/pagos/${payment.id}`}
+                      className="flex items-center justify-between gap-3 rounded-3xl bg-white p-4 ring-1 ring-brand-100 transition active:scale-[0.98]"
+                    >
+                      <div>
+                        <p className="font-bold">{payment.planName}</p>
+                        <p className="text-sm text-slate-500">
+                          {formatDate(payment.date)} · {methodShortLabel(payment.method)}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <div className="text-right">
+                          <p className="font-extrabold">{formatMoney(payment.amountCents)}</p>
+                          <span className="mt-1 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
+                            Pagado
+                          </span>
+                        </div>
+                        <ChevronRight size={20} className="shrink-0 text-slate-400" aria-hidden="true" />
+                      </div>
+                    </Link>
                   </li>
                 ))}
               </ul>

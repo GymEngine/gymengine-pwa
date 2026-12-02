@@ -40,6 +40,7 @@ import FocusLayout from './layouts/FocusLayout'
 
 import Membresia from './pages/mod_1_auth/auth/perfil/Membresia'
 import Pagos from './pages/mod_1_auth/auth/perfil/Pagos'
+import PagoDetalle from './pages/mod_1_auth/auth/perfil/PagoDetalle'
 import Checkout from './pages/mod_6_checkout/checkout/Checkout'
 
 function App() {
@@ -75,6 +76,7 @@ function App() {
               <Route path="/perfil/editar" element={<EditarPerfil />} />
               <Route path="/perfil/membresia" element={<Membresia />} />
               <Route path="/perfil/pagos" element={<Pagos />} />
+              <Route path="/perfil/pagos/:pagoId" element={<PagoDetalle />} />
             </Route>
 
               {/* Flujo crítico: privado, pero SIN barra inferior */}
