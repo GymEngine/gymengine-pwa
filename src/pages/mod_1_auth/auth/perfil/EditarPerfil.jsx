@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { useAuth } from '../../../../hooks/useAuth'
 import { useAsync } from '../../../../hooks/useAsync'
 import { ProfileError, getProfile, updateProfile } from '../../../../services/profile'
 import { validateProfile } from '../../../../lib/profile'
 import PageHeader from '../../../../components/PageHeader'
+import DiscardChangesSheet from '../../../../components/DiscardChangesSheet'
 import TextField from '../../../../components/TextField'
 import Skeleton from '../../../../components/Skeleton'
 import ErrorState from '../../../../components/ErrorState'
@@ -15,8 +17,9 @@ const FIELDS = [
 ]
 
 // initial = lo que hay guardado. `edits` guarda SOLO lo que la persona escribió; el resto se deriva.
-function ProfileForm({ initial, onSaved }) {
+function ProfileForm({ initial, isRefreshing, onSaved }) {
   const { user, updateUser } = useAuth()
+  const navigate = useNavigate()
   const [edits, setEdits] = useState({})
   const [touched, setTouched] = useState({})
   const [submitted, setSubmitted] = useState(false)
@@ -24,6 +27,7 @@ function ProfileForm({ initial, onSaved }) {
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [savedMessage, setSavedMessage] = useState('')
+  const [isLeaveOpen, setIsLeaveOpen] = useState(false)
 
   // Datos derivados: se recalculan en cada render
   const values = { ...initial, ...edits }
@@ -71,52 +75,70 @@ function ProfileForm({ initial, onSaved }) {
     }
   }
 
+  function handleBackClick(event) {
+    // Justo después de guardar, `initial` todavía trae los datos viejos mientras se recarga el perfil;
+    // sin `isRefreshing`, `isDirty` daría un falso positivo y preguntaría aunque ya esté guardado.
+    if (!isDirty || isRefreshing) return
+    event.preventDefault()
+    setIsLeaveOpen(true)
+  }
+
   return (
-    <form onSubmit={handleSubmit} noValidate className="rounded-3xl bg-white p-5 ring-1 ring-brand-100">
-      <fieldset disabled={isSubmitting} className="space-y-4">
-        {FIELDS.map((field) => (
+    <>
+      <PageHeader title="Editar perfil" onBackClick={handleBackClick} />
+
+      <form onSubmit={handleSubmit} noValidate className="mt-5 rounded-3xl bg-white p-5 ring-1 ring-brand-100">
+        <fieldset disabled={isSubmitting} className="space-y-4">
+          {FIELDS.map((field) => (
+            <TextField
+              key={field.name}
+              label={field.label}
+              optional={field.optional}
+              autoComplete={field.autoComplete}
+              inputMode={field.inputMode}
+              maxLength={field.maxLength ?? 40}
+              value={values[field.name]}
+              onChange={(event) => handleChange(field, event.target.value)}
+              onBlur={() => setTouched((current) => ({ ...current, [field.name]: true }))}
+              error={getError(field)}
+            />
+          ))}
+
           <TextField
-            key={field.name}
-            label={field.label}
-            optional={field.optional}
-            autoComplete={field.autoComplete}
-            inputMode={field.inputMode}
-            maxLength={field.maxLength ?? 40}
-            value={values[field.name]}
-            onChange={(event) => handleChange(field, event.target.value)}
-            onBlur={() => setTouched((current) => ({ ...current, [field.name]: true }))}
-            error={getError(field)}
+            label="Correo"
+            value={user.email}
+            readOnly
+            disabled
+            hint="Por ahora el correo no se puede cambiar desde aquí."
           />
-        ))}
 
-        <TextField
-          label="Correo"
-          value={user.email}
-          readOnly
-          disabled
-          hint="Por ahora el correo no se puede cambiar desde aquí."
-        />
+          <button
+            type="submit"
+            disabled={!isDirty}
+            className="w-full rounded-full bg-brand-600 px-6 py-4 font-bold text-white transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-500"
+          >
+            {isSubmitting ? 'Guardando…' : 'Guardar cambios'}
+          </button>
+        </fieldset>
 
-        <button
-          type="submit"
-          disabled={!isDirty}
-          className="w-full rounded-full bg-brand-600 px-6 py-4 font-bold text-white transition active:scale-95 disabled:bg-slate-100 disabled:text-slate-500"
-        >
-          {isSubmitting ? 'Guardando…' : 'Guardar cambios'}
-        </button>
-      </fieldset>
+        {formError && (
+          <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-center text-sm font-semibold text-red-700">
+            {formError}
+          </p>
+        )}
+        {savedMessage && (
+          <p role="status" className="mt-4 rounded-2xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-700">
+            {savedMessage}
+          </p>
+        )}
+      </form>
 
-      {formError && (
-        <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-center text-sm font-semibold text-red-700">
-          {formError}
-        </p>
-      )}
-      {savedMessage && (
-        <p role="status" className="mt-4 rounded-2xl bg-emerald-50 p-3 text-center text-sm font-semibold text-emerald-700">
-          {savedMessage}
-        </p>
-      )}
-    </form>
+      <DiscardChangesSheet
+        open={isLeaveOpen}
+        onKeepEditing={() => setIsLeaveOpen(false)}
+        onDiscard={() => navigate('/perfil')}
+      />
+    </>
   )
 }
 
@@ -133,21 +155,25 @@ function EditarPerfil() {
     phone: profile?.phone ?? '',
   }
 
+  const showForm = !isLoading && !error
+
   return (
     <>
-      <PageHeader title="Editar perfil" />
+      {!showForm && <PageHeader title="Editar perfil" />}
 
-      <div className="mt-5">
-        {isLoading && <Skeleton className="h-96 rounded-3xl" />}
+      {isLoading && <Skeleton className="mt-5 h-96 rounded-3xl" />}
 
-        {!isLoading && error && <ErrorState message={error} onRetry={reload} />}
+      {!isLoading && error && (
+        <div className="mt-5">
+          <ErrorState message={error} onRetry={reload} />
+        </div>
+      )}
 
-        {!isLoading && !error && (
-          <div className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
-            <ProfileForm initial={initial} onSaved={reload} />
-          </div>
-        )}
-      </div>
+      {showForm && (
+        <div className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>
+          <ProfileForm initial={initial} isRefreshing={isRefreshing} onSaved={reload} />
+        </div>
+      )}
     </>
   )
 }
