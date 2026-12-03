@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ChevronRight, Crown, LogOut, Receipt, UserPen } from 'lucide-react'
+import { CalendarCheck, ChevronRight, Crown, Lock, LogOut, Receipt, ShieldCheck, UserPen } from 'lucide-react'
 import { useAuth } from '../../../../hooks/useAuth'
 import { getInitials } from '../../../../lib/profile'
 import MembershipSection from '../../../mod_4_workouts/inicio/MembershipSection'
@@ -8,6 +8,9 @@ const MENU = [
   { to: '/perfil/editar', label: 'Editar perfil', description: 'Nombre, apellido y celular', icon: UserPen },
   { to: '/perfil/membresia', label: 'Membresía y planes', description: 'Renueva o cambia tu plan', icon: Crown },
   { to: '/perfil/pagos', label: 'Historial de pagos', description: 'Tus pagos y comprobantes', icon: Receipt },
+  { to: '/perfil/asistencias', label: 'Asistencias', description: 'Tus visitas y tu racha', icon: CalendarCheck },
+  { to: '/perfil/seguridad', label: 'Seguridad', description: 'Cambia tu contraseña', icon: ShieldCheck },
+  { to: '/perfil/privacidad', label: 'Privacidad', description: 'Tus datos y consentimientos', icon: Lock },
 ]
 
 function Perfil() {
