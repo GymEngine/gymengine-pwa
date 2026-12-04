@@ -1,11 +1,12 @@
 import { useId, useState } from 'react'
+import { formatDate } from '../lib/dates'
 import { PrivacyError, requestAccountDeletion } from '../services/privacy'
 import BottomSheet from './BottomSheet'
 
 const CONFIRMATION_WORD = 'ELIMINAR'
 
 // Dentro de la hoja: se monta solo al abrirla, así lo escrito y el error anterior no se quedan guardados
-function DeleteContent({ userId, onClose, onRequested }) {
+function DeleteContent({ userId, membershipEndDate, onClose, onRequested }) {
   const inputId = useId()
   const errorId = useId()
   const [confirmation, setConfirmation] = useState('')
@@ -40,6 +41,12 @@ function DeleteContent({ userId, onClose, onRequested }) {
         Se eliminarán tu perfil, tu membresía y tu historial. Tienes 30 días para arrepentirte: durante ese tiempo
         puedes cancelar la eliminación desde esta misma pantalla.
       </p>
+
+      {membershipEndDate && (
+        <p role="note" className="mt-4 rounded-2xl bg-amber-50 p-3 text-sm font-semibold text-amber-800">
+          Tu membresía sigue vigente hasta el {formatDate(membershipEndDate)}. Si eliminas tu cuenta, la pierdes.
+        </p>
+      )}
 
       <fieldset disabled={isSubmitting} className="mt-5">
         <label htmlFor={inputId} className="text-sm font-semibold text-slate-600">
@@ -87,10 +94,17 @@ function DeleteContent({ userId, onClose, onRequested }) {
 }
 
 // open lo controla el padre
-function DeleteAccountSheet({ open, userId, onClose, onRequested }) {
+function DeleteAccountSheet({ open, userId, membershipEndDate, onClose, onRequested }) {
   return (
     <BottomSheet open={open} onClose={onClose} title="¿Eliminar tu cuenta?">
-      {open && <DeleteContent userId={userId} onClose={onClose} onRequested={onRequested} />}
+      {open && (
+        <DeleteContent
+          userId={userId}
+          membershipEndDate={membershipEndDate}
+          onClose={onClose}
+          onRequested={onRequested}
+        />
+      )}
     </BottomSheet>
   )
 }

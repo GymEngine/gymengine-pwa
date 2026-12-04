@@ -1,7 +1,7 @@
 // SERVICIO TEMPORAL: simula el backend de privacidad (consentimientos, descarga de datos y eliminación de cuenta).
 // Guarda en localStorage (clave gym-privacy) solo para sobrevivir a recargas; con FastAPI vivirá en la base de datos.
 
-import { addDays, toISODate } from '../lib/dates'
+import { addDays, daysUntil, toISODate } from '../lib/dates'
 import { getProfile } from './profile'
 import { getMembership, getPayments } from './gym'
 
@@ -42,12 +42,16 @@ function getAccount(store, userId) {
   return store[userId] ?? { consents: { ...DEFAULT_CONSENTS }, deletion: null }
 }
 
-// { consents: { promotions, reminders }, deletion: null | { scheduledFor: 'YYYY-MM-DD' } }
+// { consents, deletion, membershipEndDate }. membershipEndDate = hasta cuándo vale su membresía, o null si no tiene una vigente.
+// La regla "¿vigente?" la decide el servidor (aquí), no la pantalla.
 export async function getPrivacy(userId) {
   await wait(500)
   if (FAIL.privacy) throw new Error('No pudimos cargar tu configuración de privacidad.')
 
-  return getAccount(readStore(), userId)
+  const membership = await getMembership(userId)
+  const isActive = membership !== null && daysUntil(membership.endDate) > 0
+
+  return { ...getAccount(readStore(), userId), membershipEndDate: isActive ? membership.endDate : null }
 }
 
 // Cambia UN consentimiento. Devuelve la configuración actualizada.
