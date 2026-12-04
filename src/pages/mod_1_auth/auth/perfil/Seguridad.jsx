@@ -5,6 +5,7 @@ import { AuthError, changePassword } from '../../../../services/auth'
 import { getPasswordChecks, validatePasswordChange } from '../../../../lib/security'
 import PageHeader from '../../../../components/PageHeader'
 import PasswordField from '../../../../components/PasswordField'
+import PasswordStrength from '../../../../components/PasswordStrength'
 
 const FIELDS = [
   { name: 'current', label: 'Contraseña actual', autoComplete: 'current-password' },
@@ -85,18 +86,22 @@ function PasswordForm({ userId }) {
             />
 
             {field.name === 'next' && (
-              <ul aria-label="Requisitos de la contraseña" className="mt-2 space-y-1">
-                {checks.map((check) => (
-                  <li
-                    key={check.id}
-                    className={`flex items-center gap-2 text-sm ${check.ok ? 'font-semibold text-emerald-700' : 'text-slate-500'}`}
-                  >
-                    {check.ok ? <Check size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}
-                    {check.label}
-                    <span className="sr-only">{check.ok ? ' (cumplido)' : ' (pendiente)'}</span>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <PasswordStrength password={values.next} />
+
+                <ul aria-label="Requisitos de la contraseña" className="mt-2 space-y-1">
+                  {checks.map((check) => (
+                    <li
+                      key={check.id}
+                      className={`flex items-center gap-2 text-sm ${check.ok ? 'font-semibold text-emerald-700' : 'text-slate-500'}`}
+                    >
+                      {check.ok ? <Check size={16} aria-hidden="true" /> : <Circle size={16} aria-hidden="true" />}
+                      {check.label}
+                      <span className="sr-only">{check.ok ? ' (cumplido)' : ' (pendiente)'}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </div>
         ))}
