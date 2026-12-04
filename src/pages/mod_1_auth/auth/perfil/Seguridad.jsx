@@ -4,7 +4,7 @@ import { useAuth } from '../../../../hooks/useAuth'
 import { AuthError, changePassword } from '../../../../services/auth'
 import { getPasswordChecks, validatePasswordChange } from '../../../../lib/security'
 import PageHeader from '../../../../components/PageHeader'
-import TextField from '../../../../components/TextField'
+import PasswordField from '../../../../components/PasswordField'
 
 const FIELDS = [
   { name: 'current', label: 'Contraseña actual', autoComplete: 'current-password' },
@@ -75,8 +75,7 @@ function PasswordForm({ userId }) {
       <fieldset disabled={isSubmitting} className="space-y-4">
         {FIELDS.map((field) => (
           <div key={field.name}>
-            <TextField
-              type="password"
+            <PasswordField
               label={field.label}
               autoComplete={field.autoComplete}
               value={values[field.name]}
