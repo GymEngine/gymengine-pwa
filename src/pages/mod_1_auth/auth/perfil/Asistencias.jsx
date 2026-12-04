@@ -21,6 +21,42 @@ function StatTile({ value, label }) {
   )
 }
 
+function WeekProgress({ visits, goal }) {
+  const percent = Math.min(100, Math.round((visits / goal) * 100))
+  const done = visits >= goal
+
+  return (
+    <section className="mt-5 rounded-2xl bg-white p-4 ring-1 ring-brand-100">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <p className="font-bold">Esta semana</p>
+        <p className={`font-semibold ${done ? 'text-emerald-700' : 'text-slate-500'}`}>
+          {visits} de {goal} visitas
+        </p>
+      </div>
+
+      <div
+        role="progressbar"
+        aria-label="Visitas de esta semana"
+        aria-valuemin={0}
+        aria-valuemax={goal}
+        aria-valuenow={Math.min(visits, goal)}
+        aria-valuetext={`${visits} de ${goal} visitas`}
+        className="mt-2 h-3 overflow-hidden rounded-full bg-brand-50"
+      >
+        {/* El ancho es dinámico: va en style porque Tailwind genera clases en tiempo de build */}
+        <div
+          className={`h-full rounded-full transition-all ${done ? 'bg-emerald-500' : 'bg-brand-600'}`}
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+
+      {done && (
+        <p className="mt-2 text-sm font-semibold text-emerald-700">¡Meta de la semana cumplida!</p>
+      )}
+    </section>
+  )
+}
+
 function Asistencias() {
   const { user } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -71,6 +107,8 @@ function Asistencias() {
               <StatTile value={attendance.stats.streakWeeks} label="Semanas de racha" />
               <StatTile value={attendance.stats.totalVisits} label="Visitas totales" />
             </div>
+
+            <WeekProgress visits={attendance.week.visits} goal={attendance.week.goal} />
 
             <section className="mt-5 rounded-3xl bg-white p-5 ring-1 ring-brand-100">
               <div className="mb-4 flex items-center justify-between">
