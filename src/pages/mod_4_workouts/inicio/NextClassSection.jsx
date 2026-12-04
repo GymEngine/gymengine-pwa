@@ -1,14 +1,14 @@
-import { useCallback } from 'react'
-import { useAsync } from '../../../hooks/useAsync'
-import { getNextClass } from '../../../services/gym'
+import { useReservations } from '../../../hooks/useReservations'
 import Skeleton from '../../../components/Skeleton'
 import ErrorState from '../../../components/ErrorState'
 import EmptyCard from '../../../components/EmptyCard'
 import NextClassCard from '../../../components/NextClassCard'
 
-function NextClassSection({ userId, refreshKey }) {
-  const fetchNextClass = useCallback(() => getNextClass(userId), [userId])
-  const { data: nextClass, error, isLoading, isRefreshing, reload } = useAsync(fetchNextClass, refreshKey,)
+function NextClassSection() {
+  const { reservations, error, isLoading, isRefreshing, reload } = useReservations()
+
+  // Dato derivado: no se guarda en estado, se calcula con lo que ya hay en el Context
+  const nextClass = reservations?.upcoming.find((session) => session.status === 'reserved') ?? null
 
   return (
     <section className={isRefreshing ? 'opacity-60 transition-opacity' : 'transition-opacity'}>

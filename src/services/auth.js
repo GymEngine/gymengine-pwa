@@ -1,44 +1,29 @@
-import { apiRequest } from './api'
+// SERVICIO TEMPORAL: simula al servidor. En la lección de la API
+// reemplazaremos el contenido de estas funciones por llamadas reales a FastAPI.
 
-export async function login(identificador, password) {
-  const tokenData = await apiRequest('/auth/login', {
-    method: 'POST',
-    body: JSON.stringify({
-      identificador: identificador.trim(),
-      password,
-    }),
-  })
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
-  localStorage.setItem('gymengine_token', tokenData.access_token)
+export async function login(email, password) {
+  await wait(800)
 
-  const me = await apiRequest('/auth/me')
-
-  return {
-    id: me.id,
-    firstName: me.nombres,
-    lastName: me.apellidos,
-    email: me.email,
-    rol: me.rol,
-    gimnasioId: me.gimnasio_id,
-    fechaVencimiento: me.fecha_vencimiento,
-    vigente: me.vigente,
+  if (email.trim().toLowerCase() !== 'demo@gym.com' || password !== 'Gym12345') {
+    throw new Error('Correo o contraseña incorrectos')
   }
+
+  return { id: 1, firstName: 'Darki', email }
 }
 
 export async function register(data) {
-  // En GymEngine las cuentas se crean en recepción y el socio las activa con su DNI/correo
-  await apiRequest('/auth/activar-cuenta', {
-    method: 'POST',
-    body: JSON.stringify({
-      identificador: (data.email || data.documento || '').trim(),
-      password: data.password,
-    }),
-  })
+  await wait(800)
 
-  return login(data.email || data.documento, data.password)
+  if (data.email.trim().toLowerCase() === 'demo@gym.com') {
+    throw new Error('Este correo ya está registrado')
+  }
+
+  return { id: 2, firstName: data.firstName, email: data.email }
 }
+
 
 export async function requestPasswordReset(_email) {
   return { ok: true }
 }
-

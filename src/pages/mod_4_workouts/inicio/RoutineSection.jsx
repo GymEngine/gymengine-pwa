@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { useAsync } from '../../../hooks/useAsync'
-import { getTodayRoutine } from '../../../services/gym'
+import { getTodayRoutine } from '../../../services/routines'   
 import Skeleton from '../../../components/Skeleton'
 import ErrorState from '../../../components/ErrorState'
 import EmptyCard from '../../../components/EmptyCard'

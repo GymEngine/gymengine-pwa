@@ -40,3 +40,40 @@ export function formatLongDate(date = new Date()) {
 export function formatDayAndTime(isoDateTime) {
   return dayAndTime.format(new Date(isoDateTime))
 }
+
+
+// ---- Añadido en la Lección 6 ----
+
+// Date -> 'YYYY-MM-DD' usando la hora LOCAL
+export function toISODate(date = new Date()) {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+// '2026-11-12' + 3 -> '2026-11-15'
+export function addDays(isoDate, days) {
+  const date = parseDate(isoDate)
+  date.setDate(date.getDate() + days)
+  return toISODate(date)
+}
+
+const weekdayShort = new Intl.DateTimeFormat('es-PE', { weekday: 'short' })
+const timeOnly = new Intl.DateTimeFormat('es-PE', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+})
+
+export function formatWeekdayShort(isoDate) {
+  return weekdayShort.format(parseDate(isoDate))
+}
+
+export function dayOfMonth(isoDate) {
+  return parseDate(isoDate).getDate()
+}
+
+// '2026-11-13T12:00:00.000Z' -> "07:00" (hora local)
+export function formatTime(isoDateTime) {
+  return timeOnly.format(new Date(isoDateTime))
+}
