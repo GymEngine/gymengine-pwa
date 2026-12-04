@@ -99,5 +99,10 @@ export async function getAttendance(userId, requestedMonth = null) {
       totalVisits: allVisits.length,
       streakWeeks: calcStreakWeeks(allVisits, today),
     },
+    // Progreso de la SEMANA EN CURSO (lunes a hoy), calculado por el servidor junto con la meta semanal
+    week: {
+      visits: allVisits.filter((visit) => visit.date >= startOfWeek(today)).length,
+      goal: MIN_VISITS_PER_WEEK,
+    },
   }
 }
