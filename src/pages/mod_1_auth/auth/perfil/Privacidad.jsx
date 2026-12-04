@@ -183,7 +183,13 @@ function PrivacyControls({ userId, privacy, isRefreshing, reload }) {
         )}
       </section>
 
-      <DeleteAccountSheet open={isDeleteOpen} userId={userId} onClose={() => setIsDeleteOpen(false)} onRequested={reload} />
+      <DeleteAccountSheet
+        open={isDeleteOpen}
+        userId={userId}
+        membershipEndDate={privacy.membershipEndDate}
+        onClose={() => setIsDeleteOpen(false)}
+        onRequested={reload}
+      />
     </div>
   )
 }
