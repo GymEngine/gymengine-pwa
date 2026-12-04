@@ -23,6 +23,8 @@ function PasswordForm({ userId }) {
   const [formError, setFormError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [savedMessage, setSavedMessage] = useState('')
+  // Mensaje de bloqueo que mandó el servidor ('' = no hay bloqueo). La pantalla solo lo muestra: el servidor es quien decide.
+  const [lockedMessage, setLockedMessage] = useState('')
 
   // Derivados: se recalculan en cada render, no se guardan
   const errors = validatePasswordChange(values)
@@ -45,7 +47,7 @@ function PasswordForm({ userId }) {
     setFormError('')
     setSavedMessage('')
 
-    if (Object.keys(errors).length > 0) return
+    if (lockedMessage || Object.keys(errors).length > 0) return
 
     setIsSubmitting(true)
 
@@ -59,7 +61,9 @@ function PasswordForm({ userId }) {
       setSavedMessage('¡Contraseña actualizada!')
     } catch (err) {
       // La interfaz decide por CÓDIGO, nunca por el texto del mensaje
-      if (err instanceof AuthError && err.code === 'WRONG_PASSWORD') {
+      if (err instanceof AuthError && err.code === 'TOO_MANY_ATTEMPTS') {
+        setLockedMessage(err.message)
+      } else if (err instanceof AuthError && err.code === 'WRONG_PASSWORD') {
         setServerErrors({ current: err.message })
       } else if (err instanceof AuthError && (err.code === 'WEAK_PASSWORD' || err.code === 'SAME_PASSWORD')) {
         setServerErrors({ next: err.message })
@@ -73,7 +77,7 @@ function PasswordForm({ userId }) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="rounded-3xl bg-white p-5 ring-1 ring-brand-100">
-      <fieldset disabled={isSubmitting} className="space-y-4">
+      <fieldset disabled={isSubmitting || lockedMessage !== ''} className="space-y-4">
         {FIELDS.map((field) => (
           <div key={field.name}>
             <PasswordField
@@ -113,6 +117,21 @@ function PasswordForm({ userId }) {
           {isSubmitting ? 'Guardando…' : 'Cambiar contraseña'}
         </button>
       </fieldset>
+
+      {lockedMessage && (
+        <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-center">
+          <p role="alert" className="text-sm font-semibold text-amber-800">
+            {lockedMessage}
+          </p>
+          <button
+            type="button"
+            onClick={() => setLockedMessage('')}
+            className="mt-3 min-h-11 rounded-full bg-white px-5 text-sm font-bold text-amber-800 ring-1 ring-amber-200 transition active:scale-95"
+          >
+            Intentar de nuevo
+          </button>
+        </div>
+      )}
 
       {formError && (
         <p role="alert" className="mt-4 rounded-2xl bg-red-50 p-3 text-center text-sm font-semibold text-red-700">
