@@ -3,7 +3,7 @@ import { addDays, todayISO } from '../../lib/dates'
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 1
+const DB_VERSION = 2 // 2: se agregaron pases diarios y congelamientos
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -26,6 +26,11 @@ function membership(userId, plan, startOffsetDays, method = 'YAPE') {
     motivo_anulacion: null,
     created_at: new Date().toISOString(),
   }
+}
+
+// Código del pase: PD-20261222-001
+export function passCode(dateISO, number) {
+  return `PD-${dateISO.replaceAll('-', '')}-${String(number).padStart(3, '0')}`
 }
 
 function seed() {
@@ -63,7 +68,13 @@ function seed() {
     }
   })
 
-  return { version: DB_VERSION, plans, socios }
+  const today = todayISO()
+  const pases = [
+    { id: 1, codigo: passCode(today, 1), nombre_visitante: 'Marcos Vidal', monto_pagado: '15.00', moneda: 'PEN', metodo_pago: 'EFECTIVO', estado: 'ACTIVO', fecha: today, created_at: new Date().toISOString() },
+    { id: 2, codigo: passCode(today, 2), nombre_visitante: 'Lucía Prado', monto_pagado: '15.00', moneda: 'PEN', metodo_pago: 'YAPE', estado: 'ACTIVO', fecha: today, created_at: new Date().toISOString() },
+  ]
+
+  return { version: DB_VERSION, plans, socios, pases, congelamientos: [] }
 }
 
 export function loadDb() {

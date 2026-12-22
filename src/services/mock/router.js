@@ -1,6 +1,6 @@
 import { ApiError } from '../api'
 import { addDays, todayISO } from '../../lib/dates'
-import { loadDb, saveDb, uuid } from './db'
+import { loadDb, passCode, saveDb, uuid } from './db'
 
 // API falsa que vive en el navegador. Imita los endpoints reales (mismas rutas, mismos nombres de campos,
 // mismos códigos de error) para que, cuando llegue la API de verdad, los servicios no cambien.
@@ -30,8 +30,23 @@ function currentMembership(socio) {
   return valid.reduce((latest, item) => (!latest || item.fecha_fin > latest.fecha_fin ? item : latest), null)
 }
 
-function toSearchItem(socio) {
+// Congelamiento que está corriendo hoy (si lo hay)
+function activeFreeze(db, membershipId) {
+  const today = todayISO()
+  return (
+    db.congelamientos.find(
+      (freeze) =>
+        freeze.membresia_id === membershipId &&
+        freeze.estado === 'ACTIVO' &&
+        freeze.fecha_inicio <= today &&
+        freeze.fecha_fin >= today,
+    ) ?? null
+  )
+}
+
+function toSearchItem(db, socio) {
   const current = currentMembership(socio)
+  const plan = current ? db.plans.find((candidate) => candidate.id === current.plan_membresia_id) : null
   return {
     id: socio.id,
     nombres: socio.nombres,
@@ -42,6 +57,11 @@ function toSearchItem(socio) {
     telefono: socio.telefono,
     fecha_vencimiento: current?.fecha_fin ?? null,
     vigente: current ? current.fecha_fin >= todayISO() : false,
+    // ---- PROPUESTA al backend: campos que NO están en SocioBusquedaOut hoy ----
+    // Recepción los necesita para anular y congelar (requieren el id de la membresía).
+    membresia_id: current?.id ?? null,
+    plan_nombre: plan?.nombre ?? null,
+    congelada_hasta: current ? (activeFreeze(db, current.id)?.fecha_fin ?? null) : null,
   }
 }
 
@@ -56,8 +76,9 @@ function listPlans() {
 
 // ---------- GET /reception/socios/buscar?q= ----------
 function searchMembers(query) {
+  const db = loadDb()
   const needle = normalize(query).trim()
-  const all = loadDb().socios
+  const all = db.socios
 
   const found = needle
     ? all.filter((socio) =>
@@ -69,7 +90,7 @@ function searchMembers(query) {
     .slice()
     .sort((a, b) => a.apellidos.localeCompare(b.apellidos, 'es'))
     .slice(0, 30)
-    .map(toSearchItem)
+    .map((socio) => toSearchItem(db, socio))
 }
 
 // ---------- POST /reception/socios ----------
@@ -157,7 +178,171 @@ function createMember(body) {
   }
 }
 
+// ---------- Utilidades de validación ----------
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+function findMembership(db, membershipId) {
+  for (const socio of db.socios) {
+    const found = socio.membresias.find((item) => String(item.id) === String(membershipId))
+    if (found) return found
+  }
+  return null
+}
+
+// ---------- POST /reception/membresias (registrar o renovar) ----------
+function registerMembership(body) {
+  const db = loadDb()
+  const fields = {}
+
+  const socio = db.socios.find((candidate) => candidate.id === body.usuario_id)
+  const plan = db.plans.find((candidate) => String(candidate.id) === String(body.plan_membresia_id))
+  const method = body.metodo_pago ?? 'YAPE'
+  const start = body.fecha_inicio ?? todayISO()
+
+  if (!plan) fields.plan_membresia_id = 'Plan no encontrado'
+  else if (!plan.activo) fields.plan_membresia_id = 'Ese plan ya no está disponible'
+  if (!PAYMENT_METHODS.includes(method)) fields.metodo_pago = 'Método de pago no válido'
+  if (!ISO_DATE.test(start)) fields.fecha_inicio = 'Input should be a valid date'
+
+  const amount = body.monto_pagado === undefined || body.monto_pagado === null ? Number(plan?.precio) : Number(body.monto_pagado)
+  if (Number.isNaN(amount) || amount < 0) fields.monto_pagado = 'Input should be greater than or equal to 0'
+
+  if (Object.keys(fields).length > 0) throw invalid(fields)
+  if (!socio) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
+
+  const created = {
+    id: uuid(),
+    usuario_id: socio.id,
+    plan_membresia_id: plan.id,
+    fecha_inicio: start,
+    fecha_fin: addDays(start, plan.duracion_dias),
+    monto_pagado: money(amount),
+    moneda: body.moneda ?? 'PEN',
+    metodo_pago: method,
+    estado: 'ACTIVA',
+    motivo_anulacion: null,
+    created_at: new Date().toISOString(),
+  }
+  socio.membresias.push(created)
+  saveDb()
+  return created
+}
+
+// ---------- PATCH /reception/membresias/{id}/anular ----------
+function cancelMembership(membershipId, body) {
+  const db = loadDb()
+  const reason = String(body.motivo_anulacion ?? '').trim()
+  if (reason.length < 3 || reason.length > 255) {
+    throw invalid({ motivo_anulacion: 'String should have at least 3 characters' })
+  }
+
+  const membership = findMembership(db, membershipId)
+  if (!membership) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
+  if (membership.estado === 'ANULADA') throw new ApiError('CONFLICT', undefined, { status: 409 })
+
+  membership.estado = 'ANULADA'
+  membership.motivo_anulacion = reason
+  saveDb()
+  return membership
+}
+
+// ---------- POST /reception/membresias/{id}/congelar ----------
+const MAX_FREEZE_DAYS_PER_YEAR = 90 // SUPOSICIÓN: el contrato guarda "anio" y limita a 90 días; falta confirmar la regla
+
+function freezeMembership(membershipId, body) {
+  const db = loadDb()
+  const days = Number(body.dias)
+  const start = body.fecha_inicio ?? todayISO()
+
+  const fields = {}
+  if (!Number.isInteger(days) || days < 1 || days > 90) fields.dias = 'Input should be between 1 and 90'
+  if (!ISO_DATE.test(start)) fields.fecha_inicio = 'Input should be a valid date'
+  if (Object.keys(fields).length > 0) throw invalid(fields)
+
+  const membership = findMembership(db, membershipId)
+  if (!membership) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
+  if (membership.estado === 'ANULADA' || membership.fecha_fin < todayISO()) {
+    throw new ApiError('CONFLICT', undefined, { status: 409 })
+  }
+
+  const year = Number(start.slice(0, 4))
+  const usedDays = db.congelamientos
+    .filter((freeze) => freeze.usuario_id === membership.usuario_id && freeze.anio === year && freeze.estado === 'ACTIVO')
+    .reduce((total, freeze) => total + freeze.dias, 0)
+  const end = addDays(start, days)
+  const overlaps = db.congelamientos.some(
+    (freeze) =>
+      freeze.membresia_id === membership.id && freeze.estado === 'ACTIVO' && freeze.fecha_inicio <= end && freeze.fecha_fin >= start,
+  )
+  if (overlaps || usedDays + days > MAX_FREEZE_DAYS_PER_YEAR) throw new ApiError('CONFLICT', undefined, { status: 409 })
+
+  const freeze = {
+    id: uuid(),
+    membresia_id: membership.id,
+    usuario_id: membership.usuario_id,
+    anio: year,
+    dias: days,
+    fecha_inicio: start,
+    fecha_fin: end,
+    estado: 'ACTIVO',
+    created_at: new Date().toISOString(),
+  }
+  db.congelamientos.push(freeze)
+  membership.fecha_fin = addDays(membership.fecha_fin, days) // SUPOSICIÓN: congelar alarga el vencimiento
+  saveDb()
+  return freeze
+}
+
+// ---------- POST/GET /reception/pases-diarios ----------
+function createDayPass(body) {
+  const db = loadDb()
+  const fields = {}
+  const name = String(body.nombre_visitante ?? '').trim()
+  const method = body.metodo_pago ?? 'EFECTIVO'
+  const amount = Number(body.monto_pagado)
+
+  if (name.length < 2 || name.length > 120) fields.nombre_visitante = 'String should have at least 2 characters'
+  if (body.monto_pagado === undefined || body.monto_pagado === null || Number.isNaN(amount) || amount < 0) {
+    fields.monto_pagado = 'Input should be greater than or equal to 0'
+  }
+  if (!PAYMENT_METHODS.includes(method)) fields.metodo_pago = 'Método de pago no válido'
+  if (Object.keys(fields).length > 0) throw invalid(fields)
+
+  const today = todayISO()
+  const number = db.pases.filter((pass) => pass.fecha === today).length + 1
+  const pass = {
+    id: db.pases.reduce((max, item) => Math.max(max, item.id), 0) + 1,
+    codigo: passCode(today, number),
+    nombre_visitante: name,
+    monto_pagado: money(amount),
+    moneda: body.moneda ?? 'PEN',
+    metodo_pago: method,
+    estado: 'ACTIVO',
+    fecha: today,
+    created_at: new Date().toISOString(),
+  }
+  db.pases.push(pass)
+  saveDb()
+  return pass
+}
+
+function listDayPasses(limit) {
+  return loadDb()
+    .pases.slice()
+    .sort((a, b) => b.id - a.id)
+    .slice(0, limit)
+}
+
 // ---------- Tabla de rutas ----------
+// Rutas con un id dentro: devuelven el id si coinciden, o null si no
+function cancelMatch(route) {
+  return route.match(/^PATCH \/reception\/membresias\/([^/]+)\/anular$/)?.[1] ?? null
+}
+
+function freezeMatch(route) {
+  return route.match(/^POST \/reception\/membresias\/([^/]+)\/congelar$/)?.[1] ?? null
+}
+
 export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
   await wait(LATENCY_MS)
 
@@ -168,6 +353,11 @@ export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
   if (route === 'GET /reception/planes') result = listPlans()
   else if (route === 'GET /reception/socios/buscar') result = searchMembers(url.searchParams.get('q') ?? '')
   else if (route === 'POST /reception/socios') result = createMember(body ?? {})
+  else if (route === 'POST /reception/membresias') result = registerMembership(body ?? {})
+  else if (route === 'GET /reception/pases-diarios') result = listDayPasses(Number(url.searchParams.get('limite') ?? 30))
+  else if (route === 'POST /reception/pases-diarios') result = createDayPass(body ?? {})
+  else if (cancelMatch(route)) result = cancelMembership(cancelMatch(route), body ?? {})
+  else if (freezeMatch(route)) result = freezeMembership(freezeMatch(route), body ?? {})
   else throw new ApiError('NOT_FOUND', undefined, { status: 404 })
 
   // Como pasaría por la red: el cliente recibe una COPIA, no los objetos internos
