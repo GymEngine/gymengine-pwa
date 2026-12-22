@@ -114,3 +114,44 @@ export function validateNewMember(values) {
 
   return errors
 }
+
+function validateAmount(text) {
+  const amount = Number(String(text).replace(',', '.'))
+  return text.trim() === '' || Number.isNaN(amount) || amount < 0 ? 'Ingresa un monto válido' : ''
+}
+
+export function validateRenewal(values) {
+  const errors = {}
+  if (!values.planId) errors.planId = 'Elige un plan'
+  const amountError = validateAmount(values.amount)
+  if (amountError) errors.amount = amountError
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startsAt)) errors.startsAt = 'Elige la fecha de inicio'
+  return errors
+}
+
+export function validateFreeze(values) {
+  const errors = {}
+  const days = Number(values.days)
+  if (values.days.trim() === '' || !Number.isInteger(days) || days < 1 || days > 90) {
+    errors.days = 'Escribe un número de días entre 1 y 90'
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startsAt)) errors.startsAt = 'Elige la fecha de inicio'
+  return errors
+}
+
+export function validateCancellation(values) {
+  const reason = values.reason.trim()
+  if (reason.length < 3) return { reason: 'Cuenta brevemente el motivo (mínimo 3 letras)' }
+  if (reason.length > 255) return { reason: 'Máximo 255 caracteres' }
+  return {}
+}
+
+export function validateDayPass(values) {
+  const errors = {}
+  const name = values.visitorName.trim()
+  if (name.length < 2) errors.visitorName = 'Escribe el nombre del visitante'
+  else if (name.length > 120) errors.visitorName = 'Máximo 120 caracteres'
+  const amountError = validateAmount(values.amount)
+  if (amountError) errors.amount = amountError
+  return errors
+}

@@ -14,6 +14,10 @@ export function membershipStatus(member) {
     return { key: 'NONE', label: 'Sin membresía', className: 'bg-slate-100 text-slate-700' }
   }
 
+  if (member.frozenUntil) {
+    return { key: 'FROZEN', label: 'Congelada', className: 'bg-sky-100 text-sky-800' }
+  }
+
   if (!member.isActive) {
     return { key: 'EXPIRED', label: 'Vencida', className: 'bg-red-100 text-red-800' }
   }

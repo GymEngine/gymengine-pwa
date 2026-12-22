@@ -55,6 +55,7 @@ const RecepcionLayout = lazy(() => import('./areas/recepcion/RecepcionLayout'))
 const RecepcionInicio = lazy(() => import('./areas/recepcion/RecepcionInicio'))
 const Socios = lazy(() => import('./areas/recepcion/Socios'))
 const NuevoSocio = lazy(() => import('./areas/recepcion/NuevoSocio'))
+const PasesDiarios = lazy(() => import('./areas/recepcion/PasesDiarios'))
 
 function App() {
   return (
@@ -84,6 +85,7 @@ function App() {
                 <Route index element={<RecepcionInicio />} />
                 <Route path="socios" element={<Socios />} />
                 <Route path="socios/nuevo" element={<NuevoSocio />} />
+                <Route path="pases" element={<PasesDiarios />} />
               </Route>
             </Route>
 

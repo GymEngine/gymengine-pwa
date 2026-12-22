@@ -1,5 +1,5 @@
 import { CircleCheck } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import ErrorState from '../../components/ErrorState'
 import FormField from '../../components/FormField'
@@ -7,9 +7,10 @@ import SelectField from '../../components/SelectField'
 import SubmitButton from '../../components/SubmitButton'
 import { formatDate } from '../../lib/dates'
 import { validateNewMember } from '../../lib/validators'
-import { createMember, listPlans } from '../../services/reception'
+import { createMember } from '../../services/reception'
 import { DOCUMENT_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS, paymentMethodLabel } from './constants'
 import { formatMoney } from './format'
+import { usePlans } from './usePlans'
 
 const initialValues = {
   documentType: 'DNI',
@@ -37,36 +38,13 @@ const API_FIELD_TO_FORM_FIELD = {
 }
 
 function NuevoSocio() {
-  const [plans, setPlans] = useState([])
-  const [plansError, setPlansError] = useState('')
-  const [plansReady, setPlansReady] = useState(false)
-  const [retryKey, setRetryKey] = useState(0)
+  const { plans, error: plansError, isReady: plansReady, retry: retryPlans } = usePlans()
 
   const [values, setValues] = useState(initialValues)
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [created, setCreated] = useState(null)
-
-  // Planes disponibles para vender
-  useEffect(() => {
-    let ignore = false
-
-    listPlans()
-      .then((list) => {
-        if (ignore) return
-        setPlans(list)
-        setPlansError('')
-        setPlansReady(true)
-      })
-      .catch((error) => {
-        if (!ignore) setPlansError(error.message)
-      })
-
-    return () => {
-      ignore = true
-    }
-  }, [retryKey])
 
   const selectedPlan = plans.find((plan) => String(plan.id) === values.planId) ?? null
 
@@ -81,7 +59,7 @@ function NuevoSocio() {
     }
 
     setValues(next)
-    setErrors({ ...errors, [name]: undefined })
+    setErrors({ ...errors, [name]: undefined, ...(name === 'planId' ? { amount: undefined } : {}) })
     setServerError('')
   }
 
@@ -178,7 +156,7 @@ function NuevoSocio() {
   if (plansError) {
     return (
       <div className="mx-auto max-w-xl">
-        <ErrorState message={plansError} onRetry={() => setRetryKey((current) => current + 1)} />
+        <ErrorState message={plansError} onRetry={retryPlans} />
       </div>
     )
   }
