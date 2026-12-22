@@ -10,9 +10,9 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 
 | Parte | Estado | Repositorio |
 |---|---|---|
-| **Cliente** (socios del gimnasio): autenticación, sesión, inicio, reserva de clases, rutinas e historial, progreso corporal y metas, perfil, membresía, planes, pagos, checkout, asistencias, seguridad y privacidad | **En desarrollo activo (fase actual)** | Este repositorio (frontend) |
-| **Administración** (gestión de socios, cobros presenciales, control de asistencia, aforo) | Fase posterior (**no empezar**) | Por definir |
-| **Backend real** (FastAPI + PostgreSQL en Neon) | Pendiente de conectar | Repositorio separado |
+| **Cliente** (socios del gimnasio): autenticación, sesión, inicio, reserva de clases, rutinas e historial, progreso corporal y metas, perfil, membresía, planes, pagos, checkout, asistencias, seguridad y privacidad | **En desarrollo activo (login/activación en API real; resto mock)** | Este repositorio (frontend) |
+| **Plataformas de personal** (`src/areas/<rol>`): Recepción (`recepcion`), Coach (`coach`, futuro) y Dueño (`dueno`, futuro) | **Recepción parte 1 en `src/areas/recepcion` (datos simulados con contrato real)** | Este repositorio (frontend) |
+| **Backend real** (FastAPI + PostgreSQL en Neon) | Conectado para `/auth/*`; endpoints de personal/socio en progreso | Repositorio separado |
 
 - **Idioma:** toda la interfaz de usuario, mensajes de error/éxito, comentarios explicativos, documentación y mensajes de commit van en **español**. Los identificadores de código (variables, funciones, props, estados, claves internas) van en **inglés** (`user`, `session`, `isLoading`, `reload`), salvo los nombres de rutas y pantallas ya establecidos en español (`/clases`, `Inicio`, `MisReservas`, `DetalleClase`, `Asistencias`, `Seguridad`, `Privacidad`, `PagoDetalle`).
 - **Propósito formativo y profesional:** cuando entregues un cambio, explica brevemente en palabras simples el *por qué* de las decisiones técnicas en el reporte final.
@@ -39,7 +39,7 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 | `eslint.config.js` | Configuración plana (Flat Config) de ESLint para JS/JSX en navegador, hooks de React y Fast Refresh. |
 | `index.html` | Documento HTML base (`lang="es"`, fondo `bg-brand-50`, título `GymEngine`, monta `/src/main.jsx` en `#root`). |
 | `.gitignore` | Ignora `node_modules`, `dist`, `dist-ssr`, `*.local`, logs y `.env` / `.env.*` (conservando `.env.example`). |
-| `.env.example` | Plantilla de variables de entorno (`VITE_API_URL` sin barra final y `# VITE_GYM_CODE=` opcional); `.env` nunca se sube a Git. En desarrollo sin `VITE_API_URL` se activa automáticamente el modo simulado (`USE_MOCK`). |
+| `.env.example` | Plantilla de variables de entorno: `VITE_API_URL` (sin barra final), `# VITE_GYM_CODE=` opcional y `VITE_MOCK_MODULES=reception,coach,owner`. `.env` nunca se sube a Git. En desarrollo sin `VITE_API_URL` se activa automáticamente el modo simulado (`USE_MOCK`). Para pasar un módulo (p. ej. `reception`) a la API real, quita su nombre de `VITE_MOCK_MODULES` en `.env` y reinicia Vite. |
 | `AGENTS.md` | Este documento de referencia para agentes y desarrolladores. |
 | `README.md` | Plantilla inicial generada por Vite. |
 
@@ -65,6 +65,7 @@ npm run preview    # sirve localmente el build de producción
 |---|---|---|---|
 | **Socio con datos (demo)** | `demo@gym.com` / `Gym12345` en `/login` | `1` | Membresía **Mensual** activa (vence en `hoy + 21 días`), **3 pagos históricos** (`pay-1` tarjeta hace 69d, `pay-2` yape hace 39d, `pay-3` tarjeta hace 9d), perfil con celular `987654321`, reservas pre-cargadas, 5 entrenamientos en historial (con pesos previos), 9 mediciones corporales en los últimos ~58 días (sin meta inicial ni registro de hoy), **asistencias de las últimas 12 semanas** (lun/mié/vie con corte en semana 7) y privacidad inicial (`promotions: false`, `reminders: true`, `deletion: null`). |
 | **Socio nuevo (estados vacíos)** | Activar cuenta en `/activar-cuenta` con cualquier correo/DNI distinto al demo | `2` | **Sin datos previos:** sin membresía, sin pagos (puede aplicar cupón `PRIMERA20`), sin reservas, sin entrenamientos, sin medidas corporales, sin asistencias ni perfil guardado. Ideal para probar todos los `EmptyCard` y flujos de primera compra (`NO_MEMBERSHIP`). *(Nota: en el modo mock su contraseña vive solo en memoria; al recargar la página el mock ya no puede verificarla en Seguridad.)* |
+| **Personal simulado (Recepción, Coach, Dueño)** | `recepcion@gym.com`, `coach@gym.com` y `dueno@gym.com` definidos solo en `MOCK_STAFF` de `src/services/auth.js` | `mock-recepcion`, `mock-coach`, `mock-dueno` | Cuentas simuladas en desarrollo (`USE_MOCK`) para probar acceso por rol, redirecciones y la base compartida `gym-mock-db`. |
 
 ### Interruptores de prueba en `src/services/` (solo para depuración manual, deben quedar apagados en commits)
 
@@ -80,17 +81,25 @@ npm run preview    # sirve localmente el build de producción
 
 ## 4. Arquitectura general, árbol completo de `src/` y mapa de rutas
 
-### Árbol completo de archivos en `src/` (103 archivos)
+### Árbol completo de archivos en `src/` (117 archivos)
 
 ```text
 src/
 ├── main.jsx                                  # Punto de entrada React (StrictMode + index.css + App)
 ├── index.css                                 # Tailwind v4 (@theme tokens) + animación de <dialog>
-├── App.jsx                                   # Árbol declarativo de rutas y guardias por sesión y rol
+├── App.jsx                                   # Árbol declarativo de rutas (Suspense + lazy áreas) y guardias por rol
 ├── layouts/
 │   ├── AppShell.jsx                          # Layout privado principal (ReservationsProvider + Outlet + TabBar)
 │   ├── AuthLayout.jsx                        # Layout para pantallas públicas de autenticación
 │   └── FocusLayout.jsx                       # Layout privado sin distracciones ni TabBar (Checkout)
+├── areas/                                    # Plataformas de personal, una carpeta por rol (carga lazy)
+│   └── recepcion/
+│       ├── constants.js                      # Opciones de documento/método de pago alineadas al contrato y etiquetas
+│       ├── format.js                         # Formateo de soles PEN (decimales) y badge de estado de membresía
+│       ├── RecepcionLayout.jsx               # Marco responsive (sidebar desktop + top/bottom bar móvil + MockDataNotice)
+│       ├── RecepcionInicio.jsx               # Panel inicial de Recepción con accesos directos
+│       ├── Socios.jsx                        # Buscador con debounce (300 ms), anti-race y listado en 2 cols desktop
+│       └── NuevoSocio.jsx                    # Alta de socio + primera membresía opcional y mapeo de errores 422/409
 ├── context/
 │   ├── AuthContext.js                        # Objeto createContext(null) de sesión
 │   ├── AuthProvider.jsx                      # Proveedor de sesión (restauración, 401, login, activateAccount, updateUser, logout)
@@ -104,19 +113,25 @@ src/
 ├── lib/
 │   ├── billing.js                            # Métodos de pago y formateo de dinero en céntimos (PEN)
 │   ├── calendar.js                           # Utilidades puras de meses 'YYYY-MM', semanas y títulos es-PE
-│   ├── dates.js                              # Parseo local seguro, cálculos y formateo Intl (es-PE)
+│   ├── dates.js                              # Parseo local seguro, todayISO(), cálculos y formateo Intl (es-PE)
 │   ├── measurements.js                       # Límites antropométricos, parseo decimal y validadores de progreso
 │   ├── password.js                           # Cálculo de fortaleza de contraseña (0 a 3)
 │   ├── profile.js                            # Normalización/validación de nombres, teléfono peruano e iniciales
-│   ├── roles.js                              # Constantes de rol (ROLES), etiquetas y ruta inicial por rol
+│   ├── roles.js                              # Constantes de rol (ROLES), áreas por rol (AREAS, areasForRole, rolesForArea) y homeForRole
 │   ├── security.js                           # Reglas de cambio de contraseña (PASSWORD_RULES, validadores)
 │   ├── session.js                            # Lectura/escritura/borrado seguro de sesión simulada en localStorage
 │   ├── token.js                              # Lectura/escritura/borrado seguro del JWT (gym-token) en localStorage
-│   └── validators.js                         # Validadores de login (correo/DNI), activación y formato de email
+│   └── validators.js                         # Validadores de login, activación, email y alta de socio (validateNewMember)
 ├── services/
 │   ├── api.js                                # Cliente HTTP fetch con timeout (45s), ApiError por código y manejo 401
+│   ├── config.js                             # Lectura de VITE_MOCK_MODULES e isMocked(moduleName)
+│   ├── request.js                            # Puerta única request(moduleName, endpoint, options): mock dinámico o apiRequest
+│   ├── mock/
+│   │   ├── db.js                             # Base de datos simulada compartida en localStorage ('gym-mock-db')
+│   │   └── router.js                         # Router HTTP simulado con la forma del contrato real (importado en lazy)
+│   ├── reception.js                          # Adaptadores ES→EN y llamadas de Recepción (listPlans, searchMembers, createMember)
 │   ├── attendance.js                         # Consultas de asistencias, racha semanal y progreso semanal (solo lectura)
-│   ├── auth.js                               # Login/activación/sesión con API real + modo mock, recuperación y cambio de clave
+│   ├── auth.js                               # Login/activación/sesión con API real + mock (incl. personal), recuperación y cambio de clave
 │   ├── classes.js                            # Sesiones de clases, reservas, lista de espera y reglas horarias
 │   ├── gym.js                                # Membresía, planes, cupones, checkout idempotente y comprobantes
 │   ├── privacy.js                            # Consentimientos, descarga JSON y eliminación programada a 30 días
@@ -138,15 +153,17 @@ src/
 │   ├── ErrorState.jsx                        # Tarjeta estándar de error con botón Reintentar opcional
 │   ├── ExerciseRow.jsx                       # Fila de ejercicio con botones de series e input de peso (kg)
 │   ├── ExpiryNotice.jsx                      # Aviso contextual cuando la membresía vence pronto o venció
-│   ├── FormField.jsx                         # Campo de formulario para Auth (con toggle mostrar/ocultar clave)
+│   ├── FormField.jsx                         # Campo de formulario para Auth y Recepción (con toggle mostrar/ocultar clave)
 │   ├── GuestOnly.jsx                         # Guardia de rutas exclusivas para invitados (/login, /activar-cuenta)
 │   ├── LineChart.jsx                         # Gráfico SVG interactivo y accesible con línea de meta opcional
 │   ├── MeasureField.jsx                      # Input numérico decimal con sufijo de unidad (kg, cm, %)
 │   ├── MeasurementForm.jsx                   # Formulario dual (guardar hoy / actualizar hoy) de medidas
 │   ├── MembershipCard.jsx                    # Tarjeta visual del plan de membresía y fecha de vencimiento
 │   ├── MembershipPanel.jsx                   # Componente puro de presentación de las 4 fases de membresía
+│   ├── MockDataNotice.jsx                    # Banner ámbar "datos de ejemplo" con botón Reiniciar cuando isMocked(moduleName)
 │   ├── NextClassCard.jsx                     # Tarjeta de próxima clase reservada para Inicio
 │   ├── PageHeader.jsx                        # Cabecera con botón volver (y onBackClick opcional) y título
+│   ├── PageLoader.jsx                        # Spinner de pantalla completa usado como fallback de <Suspense>
 │   ├── PagePlaceholder.jsx                   # Pantalla temporal para módulos aún en construcción (p. ej. Qr)
 │   ├── PasswordField.jsx                     # Campo contraseña sobre TextField con ojo local por instancia
 │   ├── PasswordStrength.jsx                  # Barra visual de 3 niveles de seguridad de contraseña
@@ -155,6 +172,7 @@ src/
 │   ├── RequireAuth.jsx                       # Guardia de rutas privadas (loader, error de sesión, /login o /)
 │   ├── RequireRole.jsx                       # Guardia UX de rutas por rol (redirige a homeForRole)
 │   ├── ReservationSheet.jsx                  # Hoja modal que traduce códigos ReservationError en acciones claras
+│   ├── SelectField.jsx                       # Lista desplegable accesible con estilo FormField y ChevronDown
 │   ├── SessionLoader.jsx                     # Pantalla de espera mientras se verifica la sesión al iniciar
 │   ├── Skeleton.jsx                          # Bloque animado de carga configurable vía className
 │   ├── StatusBadge.jsx                       # Insignia semántica de membresía (Activa, Por vencer, Vencida)
@@ -213,7 +231,10 @@ src/
 | Redirección heredada | — | `/registro` | `Navigate` | Redirige (`replace`) a `/activar-cuenta`. |
 | Pública libre | Sin layout | `/` | `Bienvenida` | Accesible siempre. |
 | Pública libre | `AuthLayout` interno | `/recuperar` | `Recuperar` | Accesible con o sin sesión. |
-| Privada (`RequireAuth`) | Sin `AppShell` | `/panel` | `PanelProximamente` | Pantalla temporal para roles sin app propia (`RECEPTIONIST`, `TRAINER`, `GYM_OWNER` o desconocido). |
+| Privada (`RequireAuth`) | Sin `AppShell` | `/panel` | `PanelProximamente` | Pantalla temporal para roles sin app propia (`TRAINER`, `GYM_OWNER` o desconocido) con botones `"Ir a …"` (`areasForRole`). |
+| Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion` | `RecepcionInicio` | Inicio del área de Recepción (`rolesForArea('/recepcion')`). |
+| Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion/socios` | `Socios` | Buscador y listado de socios. |
+| Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion/socios/nuevo` | `NuevoSocio` | Alta de socio con plan inicial opcional. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/notificaciones` | `Notificaciones` | Pantalla completa sin barra inferior. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/qr` | `Qr` | Pensada para mostrar el pase de entrada sin distracciones. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` (`TabBar` + `ReservationsProvider`) | `/inicio` | `Inicio` | Pestaña 1 de `TabBar`. |
@@ -286,10 +307,11 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 
 - **`src/lib/session.js`**: encapsula `localStorage` bajo la clave `'gym-session'` con `try/catch` (usada únicamente en modo simulado `USE_MOCK`). Exporta `loadSession()`, `saveSession(user)` y `clearSession()`.
 - **`src/lib/token.js`**: único punto de acceso a `'gym-token'` en `localStorage` (con `try/catch`). Exporta `getToken()`, `setToken(token)` y `clearToken()`.
-- **`src/lib/roles.js`**: define `ROLES` (`MEMBER`, `RECEPTIONIST`, `TRAINER`, `OWNER: 'GYM_OWNER'`), `roleLabel(role)` y `homeForRole(role)` (`MEMBER` → `'/inicio'`, cualquier otro rol o desconocido → `'/panel'`).
-- **`src/lib/dates.js`**: manejo seguro de fechas en zona horaria local y formato `es-PE`:
+- **`src/lib/roles.js`**: define `ROLES` (`MEMBER`, `RECEPTIONIST`, `TRAINER`, `OWNER: 'GYM_OWNER'`), `roleLabel(role)`, `homeForRole(role)` (`MEMBER` → `'/inicio'`, `RECEPTIONIST` → `'/recepcion'`, otros → `'/panel'`), y las áreas de personal (`AREAS`, `areasForRole(role)`, `rolesForArea(path)`).
+- **`src/lib/dates.js`**: manejo seguro de fechas en zona horaria **local** y formato `es-PE` (**prohibido** usar `new Date().toISOString().slice(0, 10)` para "hoy" porque usa UTC y en Perú UTC−5 daría mañana tras las 7 p. m.):
   - `parseDate(isoDate)`: convierte `'YYYY-MM-DD'` a `new Date(year, month - 1, day)` en medianoche local (**prohibido** usar `new Date('YYYY-MM-DD')` directo porque interpreta UTC y desfasa un día en América).
   - `toISODate(date = new Date())`: devuelve `'YYYY-MM-DD'` local.
+  - `todayISO()`: devuelve `'YYYY-MM-DD'` de hoy usando `toISODate(new Date())` en hora local.
   - `addDays(isoDate, days)`: suma o resta días sobre `'YYYY-MM-DD'` y devuelve `'YYYY-MM-DD'`.
   - `daysUntil(isoDate)`: diferencia entera en días entre hoy local y `isoDate` (negativo si ya venció, `0` si es hoy).
   - `formatDate(isoDate)`: formato medio peruano (p. ej. `'15 abr 2026'`).
@@ -310,6 +332,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `validateEmail(email)`: valida presencia y patrón básico `^[^\s@]+@[^\s@]+\.[^\s@]+$`.
   - `validateLogin({ identifier, password })`: valida correo o DNI (`validateIdentifier`, mínimo 3 caracteres) y contraseña (mínimo 6), devolviendo `{ identifier?, password? }`.
   - `validateActivation({ identifier, password, confirmPassword, acceptsPrivacy })`: valida identificador, contraseña según `validateNewPassword` de `security.js` (tope 72 caracteres), confirmación y consentimiento expreso Ley N.° 29733.
+  - `validateNewMember(values)`: valida alta de socio en Recepción (`documentType` DNI de 8 dígitos u otros de 6–20 chars, `firstName`, `lastName`, `email` opcional, `phone` opcional de 7–15 dígitos, y `amount` si hay `planId` elegido).
   - `validateRegister(values)`: heredada del registro anterior (sin uso actual).
 - **`src/lib/password.js`**:
   - `getPasswordStrength(password)`: devuelve `0` (vacía), `1` (débil: < 8 chars o ≤ 2 puntos), `2` (media: 3 puntos) o `3` (fuerte: ≥ 4 puntos), sumando puntos por longitud ≥ 8 (base 1), ≥ 12, letras, números y símbolos. Lo usan `PasswordStrength.jsx` en `ActivarCuenta` y `Seguridad`.
@@ -335,18 +358,23 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 
 `src/services/api.js` provee la conexión HTTP real; los demás servicios simulan latencia con `wait(ms)` (salvo `auth.js`, que alterna entre API real y modo mock según `USE_MOCK`) y lanzan errores tipados con propiedad `.code` para que la UI decida por código:
 
-0. **`src/services/api.js`** *(cliente central `fetch`)*:
-   - Lee `VITE_API_URL` (sin barra final); define `USE_MOCK = import.meta.env.DEV && API_URL === ''` y `DEFAULT_TIMEOUT_MS = 45000` (cold start de Render).
-   - Exporta `ApiError(code, message, { status, fields, detail })`, `setUnauthorizedHandler(handler)` y `apiRequest(endpoint, { method, body, auth, timeoutMs })`.
-   - Convierte errores HTTP y de red (`TIMEOUT`, `NETWORK_ERROR`, `NO_API_URL`, `INVALID_DATA` con `fieldsFrom` de FastAPI 422, `UNAUTHENTICATED`, `FORBIDDEN`, etc.) y respeta `{ detail: { code, message } }`. Ante 401 con token, limpia `gym-token` y dispara `onUnauthorized()`.
+0. **`src/services/api.js`, `src/services/config.js`, `src/services/request.js` y `src/services/mock/*`** *(puerta única de módulos de personal)*:
+   - `api.js`: lee `VITE_API_URL` (sin barra final); define `USE_MOCK = import.meta.env.DEV && API_URL === ''` y `DEFAULT_TIMEOUT_MS = 45000` (cold start de Render). Exporta `ApiError(code, message, { status, fields, detail })`, `setUnauthorizedHandler(handler)` y `apiRequest(endpoint, { method, body, auth, timeoutMs })`. Convierte errores HTTP/red (`TIMEOUT`, `NETWORK_ERROR`, `NO_API_URL`, `INVALID_DATA` con `fieldsFrom` de FastAPI 422, etc.) y ante 401 con token limpia `gym-token` y dispara `onUnauthorized()`.
+   - `config.js`: lee `VITE_MOCK_MODULES` (`reception,coach,owner`) y exporta `isMocked(moduleName)` (`USE_MOCK || MOCKED_MODULES.includes(moduleName)`). Para pasar un módulo a la API real, basta quitarlo de `VITE_MOCK_MODULES` en `.env`.
+   - `request.js`: puerta única `request(moduleName, endpoint, options)`. Si `isMocked(moduleName)` importa dinámicamente `./mock/router` (`mockRequest`); si no, delega en `apiRequest`.
+   - `mock/db.js`: base simulada compartida (`gym-mock-db`, `version: 1`) en `localStorage` con respaldo `memoryDb`, 4 planes (1 inactivo) y 8 socios de ejemplo. `mock/router.js`: responde `GET /reception/planes`, `GET /reception/socios/buscar` y `POST /reception/socios` imitando validaciones 422, conflicto 409 y devolviendo copias (`structuredClone`).
 
 1. **`src/services/auth.js`** *(API real en `/auth/*` + parte simulada en memoria)*:
    - Adaptador `toUser(me)` (traduce `me.nombres`, `me.apellidos`, `me.contexto.rol`, `me.contexto.gimnasio_*` al objeto plano que usa la app).
-   - `login(identifier, password)`: en `USE_MOCK` delega a `mockLogin`; en modo real envía `POST /auth/login` (`auth: false`, incluyendo `gimnasio_codigo` si `VITE_GYM_CODE` existe), guarda el JWT vía `setToken`, limpia `gym-session` y traduce 401 a `INVALID_CREDENTIALS`.
+   - `login(identifier, password)`: en `USE_MOCK` delega a `mockLogin` (incluye `demo@gym.com` y cuentas simuladas de personal en `MOCK_STAFF`); en modo real envía `POST /auth/login` (`auth: false`, incluyendo `gimnasio_codigo` si `VITE_GYM_CODE` existe), guarda el JWT vía `setToken`, limpia `gym-session` y traduce 401 a `INVALID_CREDENTIALS`.
    - `activateAccount({ identifier, password, acceptsPrivacy })`: en `USE_MOCK` delega a `mockActivate`; en modo real envía `POST /auth/activar-cuenta` con `acepta_datos_ley_29733`, aplica anti-enumeración (`ACTIVATION_FAILED`) y luego inicia sesión con `login`.
    - `restoreSession()`: en `USE_MOCK` lee `loadSession()` asegurando `role: 'MEMBER'`; en modo real limpia `gym-session`, comprueba `getToken()` y consulta `GET /auth/me` (en 401/403 limpia token y devuelve `null`; en fallo de red/5xx relanza para no expulsar al socio).
    - `saveUser(user)` (solo persiste en `USE_MOCK`) y `logout()` (`clearToken()` + `clearSession()`).
    - `passwords` (solo en memoria para el mock), `MAX_FAILED_ATTEMPTS = 5`, `LOCK_MINUTES = 15`, `failedAttempts = {}`, `AuthError`, `changePassword(userId, currentPassword, newPassword)` (aún simulado; falla cerrado si `passwords[userId] === undefined`) y `requestPasswordReset(_email)` (aún simulado, anti-enumeración).
+
+1b. **`src/services/reception.js`** *(módulo `'reception'` vía `request()`)*:
+   - Adaptadores `toPlan`, `toMember`, `toMembership` (ES→EN, `Number(precio)` para montos decimales).
+   - `listPlans()` (filtra solo planes activos), `searchMembers(query)` y `createMember(...)` (normaliza coma decimal a punto en `monto_pagado` antes de enviar).
 
 2. **`src/services/gym.js`** (clave `localStorage`: `'gym-billing'`):
    - Clase `GymError(code, message)`.
@@ -397,10 +425,12 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
    - `MeasurementError(code, message, fields = {})`.
    - `getProgress(userId)`, `saveMeasurement(userId, values)`, `updateMeasurement(userId, values)`, `saveWeightGoal(userId, goalKg)`, `deleteMeasurement(userId, date)`.
 
-### 5.5 Componentes reutilizables (`src/components/`, 42 archivos)
+### 5.5 Componentes reutilizables (`src/components/`, 45 archivos)
 
 #### Navegación, guardias y estructura
 - **`SessionLoader.jsx`**: pantalla de espera mientras se verifica la sesión (`Verificando tu sesión…`), con aviso tras 4 s si el servidor está despertando.
+- **`PageLoader.jsx`**: spinner centrado a alto completo usado como `fallback` de `<Suspense>` al cargar áreas lazy.
+- **`MockDataNotice.jsx`**: banner ámbar (`role="note"`) visible únicamente cuando `isMocked(moduleName)` es verdadero; ofrece botón `"Reiniciar"` que confirma, importa `resetDb()` dinámicamente y recarga.
 - **`RequireAuth.jsx`**: espera `isCheckingSession` (`SessionLoader`), muestra `ErrorState` con `Reintentar` si falló la red (`sessionError`), redirige a `/` si `loggedOut`, o a `/login` con `state={{ from: location }}` si no hay `user`; con sesión renderiza `<Outlet />`.
 - **`GuestOnly.jsx`**: espera `isCheckingSession` (`SessionLoader`) y, si `user` existe, redirige a `homeForRole(user.role)`; si no, renderiza `<Outlet />`.
 - **`RequireRole.jsx`**: se monta dentro de `RequireAuth`; si `!allow.includes(user.role)` redirige a `homeForRole(user.role)` (solo UX; la seguridad real la impone la API con 403).
@@ -417,7 +447,8 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`DeleteAccountSheet.jsx`**: hoja modal sobre `BottomSheet` (`{ open, userId, membershipEndDate, onClose, onRequested }`) que monta `DeleteContent` solo cuando `open` es `true`, exige escribir `ELIMINAR` (case-insensitive) y muestra `<p role="note">` ámbar si `membershipEndDate` existe.
 
 #### Formularios de cuenta, genéricos y accesibles
-- **`FormField.jsx`**: campo usado en `Login`, `ActivarCuenta` y `Recuperar` (con toggle de contraseña y `aria-invalid`/`aria-describedby`).
+- **`FormField.jsx`**: campo usado en `Login`, `ActivarCuenta`, `Recuperar` y `NuevoSocio` (con toggle de contraseña y `aria-invalid`/`aria-describedby`).
+- **`SelectField.jsx`**: lista desplegable accesible (`options: [{ value, label }]`) con aspecto idéntico a `FormField`, `ChevronDown` y `aria-invalid`/`aria-describedby`.
 - **`TextField.jsx`**: campo controlado reutilizable `{ label, optional = false, hint, error, endAction = null, ...inputProps }` que usa `useId()`, combina `hint` + `error` en `aria-describedby` y reserva espacio (`pr-14`) cuando recibe `endAction`.
 - **`PasswordField.jsx`**: envuelve `TextField` con estado local `isVisible` y botón `type="button"` (`size-11`, `Eye`/`EyeOff`, `aria-pressed`, `aria-label`) independiente por campo.
 - **`PasswordStrength.jsx`**: barra de 3 tramos (`Débil`, `Media`, `Fuerte`) basada en `lib/password.js`.
@@ -442,7 +473,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 ### 5.6 Pantallas por módulo (`src/pages/`, 27 archivos)
 
 #### `mod_1_auth/auth/` — Autenticación, acceso y Perfil
-- **`Bienvenida.jsx` (`/`)**, **`Login.jsx` (`/login`)**, **`ActivarCuenta.jsx` (`/activar-cuenta`)**, **`PanelProximamente.jsx` (`/panel`)**, **`Recuperar.jsx` (`/recuperar`)**, **`Qr.jsx` (`/qr`)**: acceso público, login con correo o DNI y aviso de sesión expirada, activación de cuenta con Ley 29733, pantalla temporal para roles no socio, recuperación anti-enumeración y placeholder para QR.
+- **`Bienvenida.jsx` (`/`)**, **`Login.jsx` (`/login`)**, **`ActivarCuenta.jsx` (`/activar-cuenta`)**, **`PanelProximamente.jsx` (`/panel`)**, **`Recuperar.jsx` (`/recuperar`)**, **`Qr.jsx` (`/qr`)**: acceso público, login con correo o DNI y aviso de sesión expirada, activación de cuenta con Ley 29733, pantalla temporal para roles sin app propia con enlaces `"Ir a …"` (`areasForRole`), recuperación anti-enumeración y placeholder para QR.
 - **`perfil/Perfil.jsx` (`/perfil`)**: tarjeta de iniciales, `<MembershipSection />`, menú de 6 secciones (`Editar perfil`, `Membresía y planes`, `Historial de pagos`, `Asistencias`, `Seguridad`, `Privacidad`) y botón cerrar sesión.
 - **`perfil/EditarPerfil.jsx` (`/perfil/editar`)**: `ProfileForm` renderiza su propio `<PageHeader onBackClick={handleBackClick} />` (en carga/error lo dibuja `EditarPerfil`), protege cambios sin guardar con `DiscardChangesSheet` (saltándose la guarda si `isRefreshing` para evitar falsos positivos tras guardar) y sincroniza `updateUser({ firstName, lastName })`.
 - **`perfil/Membresia.jsx` (`/perfil/membresia`)**: realiza **una** sola llamada a `getMembership(user.id)`, dibuja `<MembershipPanel />`, deriva `currentPlanId` (solo si `daysUntil(endDate) > 0`) y lo pasa a `<PlansSection />` (carga independiente con `getPlans`).
@@ -466,6 +497,14 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`NotFound.jsx` (`*`)**: página 404 con enlace a `/inicio`.
 - **`Checkout.jsx` (`/checkout/:planId`)**: corre dentro de `FocusLayout`, monta `<CheckoutForm key={summary.plan.id}>`, integra `<CouponField>` recalculando `totalCents` derivado, genera clave única de intento por clic (`attemptKeyRef` con `crypto.randomUUID?.()` + fallback local, limpiándose solo ante `GymError` y nunca ante fallos de red) y muestra comprobante final.
 
+#### `src/areas/recepcion/` — Plataforma de Recepción (carga lazy, 6 archivos)
+- **`constants.js`**: opciones `DOCUMENT_TYPE_OPTIONS`, `PAYMENT_METHOD_OPTIONS` y `paymentMethodLabel` alineadas al contrato.
+- **`format.js`**: `formatMoney(amount)` en soles decimales PEN (distinto de `lib/billing.js`, que trabaja en céntimos enteros) y `membershipStatus(member)` (4 estados usando `daysUntil`).
+- **`RecepcionLayout.jsx`**: marco responsive con menú lateral fijo (`lg:`), cabecera y barra inferior móvil con `pb-[env(safe-area-inset-bottom)]` y `<MockDataNotice moduleName="reception" />`.
+- **`RecepcionInicio.jsx` (`/recepcion`)**: saludo al personal, accesos directos a buscar y registrar socio, y lista de próximos módulos.
+- **`Socios.jsx` (`/recepcion/socios`)**: búsqueda con debounce (300 ms), `requestKey` + bandera anti-race `ignore`, tarjetas de 2 columnas en desktop ocultando `@sin-correo.local` y `ErrorState` con reintento.
+- **`NuevoSocio.jsx` (`/recepcion/socios/nuevo`)**: formulario en dos `<fieldset>` (`validateNewMember` al salir y enviar), rellena monto al elegir plan, mapea errores 409 y 422 (`API_FIELD_TO_FORM_FIELD`) y muestra resumen de alta exitosa.
+
 ---
 
 ## 6. Claves de `localStorage` y estado en memoria
@@ -475,6 +514,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 | Clave | Archivo dueño | Qué guarda y estructura |
 |---|---|---|
 | `gym-token` | `src/lib/token.js` | Token JWT (`access_token`) de la API real. Se borra en `logout()` o al recibir 401/403 (excepción documentada en §9.3). |
+| `gym-mock-db` | `src/services/mock/db.js` | Base de datos simulada compartida entre plataformas de personal (`{ version: 1, plans, socios }`) con respaldo `memoryDb` en memoria. |
 | `gym-session` | `src/lib/session.js` | Sesión activa en **modo simulado (`USE_MOCK`)**: `{ id, firstName, lastName, email, role, gym }`. Se borra en `logout()` y al iniciar sesión con API real. |
 | `gym-billing` | `src/services/gym.js` | Mapa por `userId`: `{ [userId]: { membership: { planId, plan, endDate } \| null, payments: [{ id, date, planName, amountCents, couponCode?, discountCents?, method, status }], idempotency?: { [key]: { payment, membership } } } }`. |
 | `gym-profile` | `src/services/profile.js` | Mapa por `userId`: `{ [userId]: { firstName, lastName, phone } }`. |
@@ -524,7 +564,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 
 ## 9. Seguridad (no negociable)
 
-1. **El servidor es la única autoridad:** guardias de ruta (`RequireAuth`, `GuestOnly`, `RequireRole`), botones deshabilitados y validaciones en cliente son **solo UX**; los permisos reales los impone la API (401/403). Precios, cupones, idempotencia de pagos, vigencia de membresía, racha/progreso semanal, bloqueo por intentos fallidos, cancelaciones y ventana de "solo hoy" se deciden en el servicio/backend.
+1. **El servidor es la única autoridad:** guardias de ruta (`RequireAuth`, `GuestOnly`, `RequireRole` con `rolesForArea`), botones deshabilitados y validaciones en cliente son **solo UX**; los permisos reales los impone la API (401/403). Precios, cupones, idempotencia de pagos, vigencia de membresía, racha/progreso semanal, bloqueo por intentos fallidos, cancelaciones y ventana de "solo hoy" se deciden en el servicio/backend.
 2. **Integridad e idempotencia en pagos:** el cliente envía únicamente `planId`, `method`, texto de `couponCode` y `idempotencyKey`. El dinero se calcula en **céntimos enteros**. Un `GymError` reinicia la clave de intento; un error desconocido la conserva para evitar doble cobro al reintentar.
 3. **Sin secretos en el navegador (con excepción documentada):** prohibido guardar contraseñas o tarjetas en `localStorage`/`sessionStorage`, y en general tokens reales; **excepción documentada (Lección 11):** mientras el backend entregue JWT en el cuerpo de `/auth/login`, el token `gym-token` se guarda en `localStorage` exclusivamente a través de `src/lib/token.js` (`try/catch`), con mitigación futura planeada hacia cookies `HttpOnly`. En el mock, las contraseñas y bloqueos viven solo en memoria.
 4. **Anti-enumeración y fallar cerrado:** `/recuperar` responde igual exista o no el correo; `/perfil/pagos/:pagoId` responde `NOT_FOUND` tanto para ids inexistentes como de otro usuario; `changePassword` rechaza (`WRONG_PASSWORD`) cuando el mock no conoce la clave y verifica el bloqueo **antes** de comprobar la contraseña actual.
@@ -558,6 +598,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 
 ### Módulos completados hasta hoy (`main`)
 - **Base y Autenticación:** diseño mobile-first con Tailwind v4, `Bienvenida`, `Login`, `ActivarCuenta`, `PanelProximamente`, `Recuperar`, `AuthContext` con restauración de sesión (`GET /auth/me`), cliente `apiRequest` (`USE_MOCK` en desarrollo sin `VITE_API_URL`) y guardias `RequireAuth` / `GuestOnly` / `RequireRole`.
+- **Plataformas de personal y Recepción parte 1 (Lección 12):** estructura lazy por rol (`src/areas/recepcion/*`), puerta única `request(moduleName, endpoint)` (`config.js`, `VITE_MOCK_MODULES`), API simulada con la forma del contrato (`services/mock/{db.js,router.js}`), adaptadores (`services/reception.js`), `MockDataNotice`, `SelectField`, `PageLoader`, `RecepcionInicio`, `Socios` y `NuevoSocio`.
 - **Inicio y Notificaciones:** dashboard por secciones independientes (`MembershipSection`, `NextClassSection`, `RoutineSection`), esqueletos, pull-to-refresh táctil + botón manual y bandeja `/notificaciones`.
 - **Clases y Reservas:** selector de 7 días y filtro de disciplina en URL, `DetalleClase`, `MisReservas` (Próximas/Historial), `ReservationsContext`, lista de espera, límite semanal (3), cruce horario, bloqueo de clases iniciadas, cancelación con confirmación previa y manejo de carrera.
 - **Rutina e Historial:** plan semanal de 6 días + descanso (`?dia=`), racha semanal, series completadas, peso levantado (kg) con referencia previa, protección ante cambio de día sin guardar e historial (`/rutina/historial`).
