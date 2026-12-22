@@ -19,5 +19,18 @@ export function roleLabel(role) {
 
 // Pantalla de inicio de cada rol. Los roles que aún no tienen pantallas propias (o desconocidos) van a /panel.
 export function homeForRole(role) {
-  return role === ROLES.MEMBER ? '/inicio' : '/panel'
+  if (role === ROLES.MEMBER) return '/inicio'
+  if (role === ROLES.RECEPTIONIST) return '/recepcion'
+  return '/panel'
+}
+
+// Áreas de trabajo del personal y qué roles pueden entrar. Cada área nueva se agrega aquí y en App.jsx.
+const AREAS = [{ path: '/recepcion', label: 'Recepción', roles: [ROLES.RECEPTIONIST, ROLES.OWNER] }]
+
+export function areasForRole(role) {
+  return AREAS.filter((area) => area.roles.includes(role))
+}
+
+export function rolesForArea(path) {
+  return AREAS.find((area) => area.path === path)?.roles ?? []
 }
