@@ -42,14 +42,29 @@ function lockedError(msLeft) {
 
 const MOCK_GYM = { id: 'mock-gym', name: 'Gym Demo', code: 'gym-demo' }
 
+// Personal de ejemplo para probar cada pantalla sin API (todos con la contraseña STAFF_PASSWORD)
+const STAFF_PASSWORD = 'Gym12345'
+const MOCK_STAFF = {
+  'recepcion@gym.com': { id: 'mock-recepcion', firstName: 'Rosa', lastName: 'Recepción', role: 'RECEPTIONIST' },
+  'coach@gym.com': { id: 'mock-coach', firstName: 'Carlos', lastName: 'Coach', role: 'TRAINER' },
+  'dueno@gym.com': { id: 'mock-dueno', firstName: 'Elena', lastName: 'Dueña', role: 'GYM_OWNER' },
+}
+
 async function mockLogin(identifier, password) {
   await wait(800)
 
-  if (identifier.trim().toLowerCase() !== 'demo@gym.com' || passwords[1] !== password) {
+  const email = identifier.trim().toLowerCase()
+  const staff = MOCK_STAFF[email]
+  const isMember = email === 'demo@gym.com' && passwords[1] === password
+  const isStaff = staff !== undefined && password === STAFF_PASSWORD
+
+  if (!isMember && !isStaff) {
     throw new ApiError('INVALID_CREDENTIALS', 'Correo, DNI o contraseña incorrectos.')
   }
 
-  const user = { id: 1, firstName: 'Darki', lastName: 'Demo', email: 'demo@gym.com', role: 'MEMBER', gym: MOCK_GYM }
+  const user = isStaff
+    ? { ...staff, email, gym: MOCK_GYM }
+    : { id: 1, firstName: 'Darki', lastName: 'Demo', email, role: 'MEMBER', gym: MOCK_GYM }
   saveSession(user)
   return user
 }

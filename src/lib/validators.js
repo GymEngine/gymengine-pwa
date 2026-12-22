@@ -79,3 +79,38 @@ export function validateRegister(values) {
 
   return errors
 }
+
+export function validateNewMember(values) {
+  const errors = {}
+
+  const documentNumber = values.documentNumber.trim()
+  if (!documentNumber) {
+    errors.documentNumber = 'Ingresa el número de documento'
+  } else if (values.documentType === 'DNI' && !/^\d{8}$/.test(documentNumber)) {
+    errors.documentNumber = 'El DNI tiene 8 números'
+  } else if (documentNumber.length < 6 || documentNumber.length > 20) {
+    errors.documentNumber = 'Debe tener entre 6 y 20 caracteres'
+  }
+
+  const firstName = values.firstName.trim()
+  if (firstName.length < 2) errors.firstName = 'Escribe al menos 2 letras'
+  else if (firstName.length > 100) errors.firstName = 'Máximo 100 caracteres'
+
+  const lastName = values.lastName.trim()
+  if (lastName.length < 2) errors.lastName = 'Escribe al menos 2 letras'
+  else if (lastName.length > 100) errors.lastName = 'Máximo 100 caracteres'
+
+  const email = values.email.trim()
+  if (email && !EMAIL_REGEX.test(email)) errors.email = 'Ese correo no parece válido'
+
+  const phoneDigits = values.phone.replace(/[\s+-]/g, '')
+  if (values.phone.trim() && !/^\d{7,15}$/.test(phoneDigits)) errors.phone = 'Escribe un teléfono válido'
+
+  // El monto y el método solo importan si se está vendiendo un plan
+  if (values.planId) {
+    const amount = Number(values.amount.replace(',', '.'))
+    if (values.amount.trim() === '' || Number.isNaN(amount) || amount < 0) errors.amount = 'Ingresa un monto válido'
+  }
+
+  return errors
+}

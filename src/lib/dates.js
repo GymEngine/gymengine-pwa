@@ -51,6 +51,12 @@ export function toISODate(date = new Date()) {
   return `${date.getFullYear()}-${month}-${day}`
 }
 
+// Hoy en formato 'AAAA-MM-DD' usando la hora LOCAL.
+// OJO: NO uses new Date().toISOString().slice(0, 10) para "hoy" (en UTC-5 después de las 7 p. m. daría mañana).
+export function todayISO() {
+  return toISODate(new Date())
+}
+
 // '2026-11-12' + 3 -> '2026-11-15'
 export function addDays(isoDate, days) {
   const date = parseDate(isoDate)

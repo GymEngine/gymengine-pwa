@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import AppShell from './layouts/AppShell'
 
@@ -33,7 +34,8 @@ import AuthProvider from './context/AuthProvider'
 import RequireAuth from './components/RequireAuth' // verifica si el usuario está autenticado antes de renderizar los componentes hijos
 import GuestOnly from './components/GuestOnly' // verifica si el usuario está autenticado antes de renderizar los componentes hijos
 import RequireRole from './components/RequireRole'
-import { ROLES } from './lib/roles'
+import PageLoader from './components/PageLoader'
+import { ROLES, rolesForArea } from './lib/roles'
 
 import DetalleClase from './pages/mod_2_catalogs/clases/DetalleClase'
 import MisReservas from './pages/mod_2_catalogs/clases/MisReservas'
@@ -48,11 +50,18 @@ import Seguridad from './pages/mod_1_auth/auth/perfil/Seguridad'
 import Privacidad from './pages/mod_1_auth/auth/perfil/Privacidad'
 import Checkout from './pages/mod_6_checkout/checkout/Checkout'
 
+// Las áreas del personal se descargan solo cuando alguien entra (los socios nunca bajan ese código)
+const RecepcionLayout = lazy(() => import('./areas/recepcion/RecepcionLayout'))
+const RecepcionInicio = lazy(() => import('./areas/recepcion/RecepcionInicio'))
+const Socios = lazy(() => import('./areas/recepcion/Socios'))
+const NuevoSocio = lazy(() => import('./areas/recepcion/NuevoSocio'))
+
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Routes>
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
           {/* Pantallas públicas: sin barra inferior */}
           <Route element={<GuestOnly />}>
             <Route path="/login" element={<Login />} />
@@ -68,6 +77,15 @@ function App() {
           <Route element={<RequireAuth />}>
             {/* Roles sin app propia todavía (y rol desconocido) */}
             <Route path="/panel" element={<PanelProximamente />} />
+
+            {/* Recepción (y el dueño, que puede hacer todo lo de recepción) */}
+            <Route element={<RequireRole allow={rolesForArea('/recepcion')} />}>
+              <Route path="/recepcion" element={<RecepcionLayout />}>
+                <Route index element={<RecepcionInicio />} />
+                <Route path="socios" element={<Socios />} />
+                <Route path="socios/nuevo" element={<NuevoSocio />} />
+              </Route>
+            </Route>
 
             {/* Todo lo del socio */}
             <Route element={<RequireRole allow={[ROLES.MEMBER]} />}>
@@ -104,6 +122,7 @@ function App() {
           {/* Cualquier otra ruta */}
           <Route path="*" element={<NotFound />} />
         </Routes>
+        </Suspense>
       </AuthProvider>
     </BrowserRouter>
   )
