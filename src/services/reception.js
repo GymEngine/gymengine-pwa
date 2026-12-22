@@ -26,6 +26,9 @@ function toMember(item) {
     phone: item.telefono,
     expiresAt: item.fecha_vencimiento, // 'AAAA-MM-DD' o null si nunca tuvo membresía
     isActive: item.vigente,
+    membershipId: item.membresia_id ?? null,
+    planName: item.plan_nombre ?? null,
+    frozenUntil: item.congelada_hasta ?? null,
   }
 }
 
@@ -39,6 +42,11 @@ function toMembership(item) {
     method: item.metodo_pago,
     status: item.estado,
   }
+}
+
+// El formulario guarda texto ("89,50"); la API espera el monto como texto con punto y 2 decimales ("89.50")
+function toAmountText(amount) {
+  return Number(String(amount).replace(',', '.')).toFixed(2)
 }
 
 // ---- Funciones que usan las pantallas ----
@@ -69,7 +77,7 @@ export async function createMember({ documentType, documentNumber, firstName, la
       ...(plan
         ? {
             plan_membresia_id: plan.id,
-            monto_pagado: Number(String(amount).replace(',', '.')).toFixed(2),
+            monto_pagado: toAmountText(amount),
             metodo_pago: method,
           }
         : {}),
@@ -86,4 +94,60 @@ export async function createMember({ documentType, documentNumber, firstName, la
     status: data.estado,
     membership: data.membresia ? toMembership(data.membresia) : null,
   }
+}
+
+// Renovar = registrar una membresía nueva para un socio que ya existe
+export async function registerMembership({ memberId, plan, amount, method, startsAt }) {
+  const data = await request(MODULE, '/reception/membresias', {
+    method: 'POST',
+    body: {
+      usuario_id: memberId,
+      plan_membresia_id: plan.id,
+      fecha_inicio: startsAt,
+      monto_pagado: toAmountText(amount),
+      metodo_pago: method,
+    },
+  })
+  return toMembership(data)
+}
+
+export async function freezeMembership({ membershipId, days, startsAt }) {
+  const data = await request(MODULE, `/reception/membresias/${encodeURIComponent(membershipId)}/congelar`, {
+    method: 'POST',
+    body: { dias: Number(days), ...(startsAt ? { fecha_inicio: startsAt } : {}) },
+  })
+  return { id: data.id, days: data.dias, startsAt: data.fecha_inicio, endsAt: data.fecha_fin }
+}
+
+export async function cancelMembership({ membershipId, reason }) {
+  const data = await request(MODULE, `/reception/membresias/${encodeURIComponent(membershipId)}/anular`, {
+    method: 'PATCH',
+    body: { motivo_anulacion: reason.trim() },
+  })
+  return toMembership(data)
+}
+
+function toDayPass(item) {
+  return {
+    id: item.id,
+    code: item.codigo,
+    visitorName: item.nombre_visitante,
+    amount: Number(item.monto_pagado),
+    method: item.metodo_pago,
+    status: item.estado,
+    date: item.fecha,
+  }
+}
+
+export async function createDayPass({ visitorName, amount, method }) {
+  const data = await request(MODULE, '/reception/pases-diarios', {
+    method: 'POST',
+    body: { nombre_visitante: visitorName.trim(), monto_pagado: toAmountText(amount), metodo_pago: method },
+  })
+  return toDayPass(data)
+}
+
+export async function listDayPasses(limit = 30) {
+  const items = await request(MODULE, `/reception/pases-diarios?limite=${limit}`)
+  return items.map(toDayPass)
 }
