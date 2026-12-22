@@ -1,19 +1,19 @@
 import { useState } from 'react'
-import { Link, useNavigate, useLocation } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import AuthLayout from '../../../layouts/AuthLayout'
 import FormField from '../../../components/FormField'
 import SubmitButton from '../../../components/SubmitButton'
+import { useAuth } from '../../../hooks/useAuth'
+import { homeForRole } from '../../../lib/roles'
 import { validateLogin } from '../../../lib/validators'
-import { useAuth } from '../../../hooks/useAuth' 
 
 function Login() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login } = useAuth()
+  const { login, sessionExpired } = useAuth()
+  const from = location.state?.from?.pathname ?? null
 
-  const from = location.state?.from?.pathname ?? '/inicio'
-
-  const [values, setValues] = useState({ email: '', password: '' })
+  const [values, setValues] = useState({ identifier: '', password: '' })
   const [errors, setErrors] = useState({})
   const [serverError, setServerError] = useState('')
   const [isLoading, setIsLoading] = useState(false)
@@ -25,7 +25,10 @@ function Login() {
     setServerError('')
   }
 
-
+  function handleBlur(event) {
+    const { name } = event.target
+    setErrors({ ...errors, [name]: validateLogin(values)[name] })
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -36,26 +39,23 @@ function Login() {
 
     setIsLoading(true)
     try {
-      await login(values.email, values.password)
-      navigate(from, { replace: true })
+      const loggedUser = await login(values.identifier, values.password)
+      navigate(from ?? homeForRole(loggedUser.role), { replace: true })
     } catch (error) {
       setServerError(error.message)
       setIsLoading(false)
     }
   }
 
-
-
-  function handleBlur(e) {
-    const { name } = e.target
-    const fieldErrors = validateLogin(values)
-    setErrors({ ...errors, [name]: fieldErrors[name]})
-    
-  }
-
   return (
     <AuthLayout title="Inicia sesión" subtitle="Qué bueno verte de nuevo 💪">
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        {sessionExpired && !serverError && (
+          <div role="status" className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800">
+            Tu sesión terminó. Inicia sesión de nuevo.
+          </div>
+        )}
+
         {serverError && (
           <div role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
             {serverError}
@@ -63,16 +63,14 @@ function Login() {
         )}
 
         <FormField
-          label="Correo electrónico"
-          name="email"
-          type="email"
-          value={values.email}
+          label="Correo o DNI"
+          name="identifier"
+          value={values.identifier}
           onChange={handleChange}
           onBlur={handleBlur}
-          error={errors.email}
-          placeholder="nombre@correo.com"
-          autoComplete="email"
-          inputMode="email"
+          error={errors.identifier}
+          placeholder="Tu DNI o correo"
+          autoComplete="username"
         />
 
         <FormField
@@ -93,13 +91,13 @@ function Login() {
           </Link>
         </div>
 
-        <SubmitButton isLoading={isLoading} text={'Entrando...'}>Entrar</SubmitButton>
+        <SubmitButton isLoading={isLoading} text="Entrando...">Entrar</SubmitButton>
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-500">
-        ¿Aún no tienes cuenta?{' '}
-        <Link to="/registro" className="font-bold text-brand-700">
-          Crear cuenta
+        ¿Primera vez aquí?{' '}
+        <Link to="/activar-cuenta" className="font-bold text-brand-700">
+          Activa tu cuenta
         </Link>
       </p>
     </AuthLayout>
