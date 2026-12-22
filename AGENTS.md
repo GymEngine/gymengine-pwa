@@ -38,7 +38,8 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 | `vite.config.js` | Configuración de Vite con plugins `react()` y `tailwindcss()`. |
 | `eslint.config.js` | Configuración plana (Flat Config) de ESLint para JS/JSX en navegador, hooks de React y Fast Refresh. |
 | `index.html` | Documento HTML base (`lang="es"`, fondo `bg-brand-50`, título `GymEngine`, monta `/src/main.jsx` en `#root`). |
-| `.gitignore` | Ignora `node_modules`, `dist`, `dist-ssr`, `*.local`, logs y `.env` / `.env.*`. |
+| `.gitignore` | Ignora `node_modules`, `dist`, `dist-ssr`, `*.local`, logs y `.env` / `.env.*` (conservando `.env.example`). |
+| `.env.example` | Plantilla de variables de entorno (`VITE_API_URL` sin barra final y `# VITE_GYM_CODE=` opcional); `.env` nunca se sube a Git. En desarrollo sin `VITE_API_URL` se activa automáticamente el modo simulado (`USE_MOCK`). |
 | `AGENTS.md` | Este documento de referencia para agentes y desarrolladores. |
 | `README.md` | Plantilla inicial generada por Vite. |
 
@@ -63,7 +64,7 @@ npm run preview    # sirve localmente el build de producción
 | Usuario | Credenciales / Cómo obtenerlo | `user.id` | Qué datos tiene sembrados |
 |---|---|---|---|
 | **Socio con datos (demo)** | `demo@gym.com` / `Gym12345` en `/login` | `1` | Membresía **Mensual** activa (vence en `hoy + 21 días`), **3 pagos históricos** (`pay-1` tarjeta hace 69d, `pay-2` yape hace 39d, `pay-3` tarjeta hace 9d), perfil con celular `987654321`, reservas pre-cargadas, 5 entrenamientos en historial (con pesos previos), 9 mediciones corporales en los últimos ~58 días (sin meta inicial ni registro de hoy), **asistencias de las últimas 12 semanas** (lun/mié/vie con corte en semana 7) y privacidad inicial (`promotions: false`, `reminders: true`, `deletion: null`). |
-| **Socio nuevo (estados vacíos)** | Registrarse en `/registro` con cualquier correo distinto a `demo@gym.com` | `2` | **Sin datos previos:** sin membresía, sin pagos (puede aplicar cupón `PRIMERA20`), sin reservas, sin entrenamientos, sin medidas corporales, sin asistencias ni perfil guardado. Ideal para probar todos los `EmptyCard` y flujos de primera compra (`NO_MEMBERSHIP`). *(Nota: su contraseña en `auth.js` vive solo en memoria; al recargar la página el mock ya no puede verificarla en Seguridad.)* |
+| **Socio nuevo (estados vacíos)** | Activar cuenta en `/activar-cuenta` con cualquier correo/DNI distinto al demo | `2` | **Sin datos previos:** sin membresía, sin pagos (puede aplicar cupón `PRIMERA20`), sin reservas, sin entrenamientos, sin medidas corporales, sin asistencias ni perfil guardado. Ideal para probar todos los `EmptyCard` y flujos de primera compra (`NO_MEMBERSHIP`). *(Nota: en el modo mock su contraseña vive solo en memoria; al recargar la página el mock ya no puede verificarla en Seguridad.)* |
 
 ### Interruptores de prueba en `src/services/` (solo para depuración manual, deben quedar apagados en commits)
 
@@ -79,20 +80,20 @@ npm run preview    # sirve localmente el build de producción
 
 ## 4. Arquitectura general, árbol completo de `src/` y mapa de rutas
 
-### Árbol completo de archivos en `src/` (97 archivos)
+### Árbol completo de archivos en `src/` (103 archivos)
 
 ```text
 src/
 ├── main.jsx                                  # Punto de entrada React (StrictMode + index.css + App)
 ├── index.css                                 # Tailwind v4 (@theme tokens) + animación de <dialog>
-├── App.jsx                                   # Árbol declarativo de rutas y guardias
+├── App.jsx                                   # Árbol declarativo de rutas y guardias por sesión y rol
 ├── layouts/
 │   ├── AppShell.jsx                          # Layout privado principal (ReservationsProvider + Outlet + TabBar)
 │   ├── AuthLayout.jsx                        # Layout para pantallas públicas de autenticación
 │   └── FocusLayout.jsx                       # Layout privado sin distracciones ni TabBar (Checkout)
 ├── context/
 │   ├── AuthContext.js                        # Objeto createContext(null) de sesión
-│   ├── AuthProvider.jsx                      # Proveedor de sesión (user, login, register, updateUser, logout)
+│   ├── AuthProvider.jsx                      # Proveedor de sesión (restauración, 401, login, activateAccount, updateUser, logout)
 │   ├── ReservationsContext.js                # Objeto createContext(null) de reservas
 │   └── ReservationsProvider.jsx              # Proveedor compartido de reservas dentro de AppShell
 ├── hooks/
@@ -107,12 +108,15 @@ src/
 │   ├── measurements.js                       # Límites antropométricos, parseo decimal y validadores de progreso
 │   ├── password.js                           # Cálculo de fortaleza de contraseña (0 a 3)
 │   ├── profile.js                            # Normalización/validación de nombres, teléfono peruano e iniciales
+│   ├── roles.js                              # Constantes de rol (ROLES), etiquetas y ruta inicial por rol
 │   ├── security.js                           # Reglas de cambio de contraseña (PASSWORD_RULES, validadores)
-│   ├── session.js                            # Lectura/escritura/borrado seguro de sesión en localStorage
-│   └── validators.js                         # Validadores de login, registro y formato de email
+│   ├── session.js                            # Lectura/escritura/borrado seguro de sesión simulada en localStorage
+│   ├── token.js                              # Lectura/escritura/borrado seguro del JWT (gym-token) en localStorage
+│   └── validators.js                         # Validadores de login (correo/DNI), activación y formato de email
 ├── services/
+│   ├── api.js                                # Cliente HTTP fetch con timeout (45s), ApiError por código y manejo 401
 │   ├── attendance.js                         # Consultas de asistencias, racha semanal y progreso semanal (solo lectura)
-│   ├── auth.js                               # Login, registro, recuperación de clave y cambio con bloqueo temporal
+│   ├── auth.js                               # Login/activación/sesión con API real + modo mock, recuperación y cambio de clave
 │   ├── classes.js                            # Sesiones de clases, reservas, lista de espera y reglas horarias
 │   ├── gym.js                                # Membresía, planes, cupones, checkout idempotente y comprobantes
 │   ├── privacy.js                            # Consentimientos, descarga JSON y eliminación programada a 30 días
@@ -135,7 +139,7 @@ src/
 │   ├── ExerciseRow.jsx                       # Fila de ejercicio con botones de series e input de peso (kg)
 │   ├── ExpiryNotice.jsx                      # Aviso contextual cuando la membresía vence pronto o venció
 │   ├── FormField.jsx                         # Campo de formulario para Auth (con toggle mostrar/ocultar clave)
-│   ├── GuestOnly.jsx                         # Guardia de rutas exclusivas para invitados (/login, /registro)
+│   ├── GuestOnly.jsx                         # Guardia de rutas exclusivas para invitados (/login, /activar-cuenta)
 │   ├── LineChart.jsx                         # Gráfico SVG interactivo y accesible con línea de meta opcional
 │   ├── MeasureField.jsx                      # Input numérico decimal con sufijo de unidad (kg, cm, %)
 │   ├── MeasurementForm.jsx                   # Formulario dual (guardar hoy / actualizar hoy) de medidas
@@ -148,8 +152,10 @@ src/
 │   ├── PasswordStrength.jsx                  # Barra visual de 3 niveles de seguridad de contraseña
 │   ├── PaymentMethodPicker.jsx               # Selector accesible (radios) de medio de pago (Tarjeta / Yape)
 │   ├── PlanCard.jsx                          # Tarjeta de plan con soporte isCurrent ("Tu plan actual" / Renovar)
-│   ├── RequireAuth.jsx                       # Guardia de rutas privadas (redirige a /login o / tras logout)
+│   ├── RequireAuth.jsx                       # Guardia de rutas privadas (loader, error de sesión, /login o /)
+│   ├── RequireRole.jsx                       # Guardia UX de rutas por rol (redirige a homeForRole)
 │   ├── ReservationSheet.jsx                  # Hoja modal que traduce códigos ReservationError en acciones claras
+│   ├── SessionLoader.jsx                     # Pantalla de espera mientras se verifica la sesión al iniciar
 │   ├── Skeleton.jsx                          # Bloque animado de carga configurable vía className
 │   ├── StatusBadge.jsx                       # Insignia semántica de membresía (Activa, Por vencer, Vencida)
 │   ├── SubmitButton.jsx                      # Botón primario ancho completo con estado isLoading
@@ -163,8 +169,9 @@ src/
 └── pages/
     ├── mod_1_auth/auth/
     │   ├── Bienvenida.jsx                    # Landing pública inicial (/)
-    │   ├── Login.jsx                         # Inicio de sesión (/login)
-    │   ├── Registro.jsx                      # Alta de cuenta nueva (/registro)
+    │   ├── Login.jsx                         # Inicio de sesión con correo o DNI (/login)
+    │   ├── ActivarCuenta.jsx                 # Activación de cuenta de socio + Ley 29733 (/activar-cuenta)
+    │   ├── PanelProximamente.jsx             # Aviso temporal para roles sin pantallas propias (/panel)
     │   ├── Recuperar.jsx                     # Solicitud de enlace de recuperación (/recuperar)
     │   ├── Qr.jsx                            # Pantalla de código QR de acceso (/qr, placeholder actual)
     │   └── perfil/
@@ -201,13 +208,15 @@ src/
 
 | Zona / Guardia | Layout | Ruta | Componente | Notas clave |
 |---|---|---|---|---|
-| Pública (`GuestOnly`) | `AuthLayout` interno | `/login` | `Login` | Si ya hay sesión activa, redirige a `/inicio`. |
-| Pública (`GuestOnly`) | `AuthLayout` interno | `/registro` | `Registro` | Si ya hay sesión activa, redirige a `/inicio`. |
+| Pública (`GuestOnly`) | `AuthLayout` interno | `/login` | `Login` | Si ya hay sesión activa, redirige a `homeForRole(user.role)`. |
+| Pública (`GuestOnly`) | `AuthLayout` interno | `/activar-cuenta` | `ActivarCuenta` | Activación de cuenta de socio + Ley 29733. Si ya hay sesión, redirige según rol. |
+| Redirección heredada | — | `/registro` | `Navigate` | Redirige (`replace`) a `/activar-cuenta`. |
 | Pública libre | Sin layout | `/` | `Bienvenida` | Accesible siempre. |
 | Pública libre | `AuthLayout` interno | `/recuperar` | `Recuperar` | Accesible con o sin sesión. |
-| Privada (`RequireAuth`) | Sin `AppShell` | `/notificaciones` | `Notificaciones` | Pantalla completa sin barra inferior. |
-| Privada (`RequireAuth`) | Sin `AppShell` | `/qr` | `Qr` | Pensada para mostrar el pase de entrada sin distracciones. |
-| Privada (`RequireAuth`) | `AppShell` (`TabBar` + `ReservationsProvider`) | `/inicio` | `Inicio` | Pestaña 1 de `TabBar`. |
+| Privada (`RequireAuth`) | Sin `AppShell` | `/panel` | `PanelProximamente` | Pantalla temporal para roles sin app propia (`RECEPTIONIST`, `TRAINER`, `GYM_OWNER` o desconocido). |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/notificaciones` | `Notificaciones` | Pantalla completa sin barra inferior. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/qr` | `Qr` | Pensada para mostrar el pase de entrada sin distracciones. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` (`TabBar` + `ReservationsProvider`) | `/inicio` | `Inicio` | Pestaña 1 de `TabBar`. |
 | Privada (`RequireAuth`) | `AppShell` | `/clases` | `Clases` | Pestaña 2. Usa `?dia=YYYY-MM-DD&tipo=<id>`. |
 | Privada (`RequireAuth`) | `AppShell` | `/clases/mis-reservas` | `MisReservas` | Ruta estática (gana sobre `:sesionId`). |
 | Privada (`RequireAuth`) | `AppShell` | `/clases/:sesionId` | `DetalleClase` | Valida `:sesionId` numérico positivo. |
@@ -222,7 +231,7 @@ src/
 | Privada (`RequireAuth`) | `AppShell` | `/perfil/asistencias` | `Asistencias` | Progreso semanal, racha, visitas y calendario mensual (`?mes=YYYY-MM`). |
 | Privada (`RequireAuth`) | `AppShell` | `/perfil/seguridad` | `Seguridad` | Cambio de contraseña con medidor, requisitos y bloqueo temporal. |
 | Privada (`RequireAuth`) | `AppShell` | `/perfil/privacidad` | `Privacidad` | Información de datos, consentimientos, descarga JSON y borrado a 30d. |
-| Privada (`RequireAuth`) | `FocusLayout` (sin `TabBar`) | `/checkout/:planId` | `Checkout` | Flujo crítico de pago sin barra inferior, con cupón e idempotencia. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `FocusLayout` (sin `TabBar`) | `/checkout/:planId` | `Checkout` | Flujo crítico de pago sin barra inferior, con cupón e idempotencia. |
 | Comodín | Sin layout | `*` | `NotFound` | Pantalla 404 con enlace a `/inicio`. |
 
 ---
@@ -242,12 +251,13 @@ src/
 > Cada contexto se divide en **3 archivos** (`XContext.js`, `XProvider.jsx`, `useX.js`) para cumplir la regla `react-refresh/only-export-components` de ESLint.
 
 - **`src/context/AuthContext.js` + `AuthProvider.jsx` + `src/hooks/useAuth.js`**:
-  - Inicializa `user` de forma perezosa con `loadSession()`.
-  - Expone `{ user, loggedOut, login, register, updateUser, logout }`:
-    - `login(email, password)`: delega en `services/auth.login`, guarda sesión en `localStorage`, limpia `loggedOut` y devuelve el usuario.
-    - `register(data)`: delega en `services/auth.register`, guarda sesión y devuelve el nuevo usuario (`id: 2`).
-    - `updateUser(changes)`: fusiona cambios parciales (p. ej. `{ firstName, lastName }` tras editar perfil) en el estado `user` y en `localStorage` para que toda la app (como el saludo en `Inicio` y la tarjeta de `Perfil`) se actualice al instante sin reloguear.
-    - `logout()`: pide confirmación (`window.confirm`), activa `loggedOut = true` (para que `RequireAuth` envíe a `/` en vez de `/login`), borra `gym-session` y pone `user = null`.
+  - Al iniciar, `isCheckingSession` arranca en `true` y restaura la sesión mediante `authService.restoreSession()` (con soporte `retrySession` y manejo de error de red `sessionError`).
+  - Registra `setUnauthorizedHandler` en `services/api.js` para limpiar `user` y activar `sessionExpired` ante un 401 con token.
+  - Expone `{ user, loggedOut, isCheckingSession, sessionError, sessionExpired, retrySession, login, activateAccount, updateUser, logout }`:
+    - `login(identifier, password)`: delega en `services/auth.login`, limpia estados de error/expiración y devuelve el usuario (`loggedUser`).
+    - `activateAccount(data)`: delega en `services/auth.activateAccount`, actualiza `user` y devuelve el usuario activado.
+    - `updateUser(changes)`: fusiona cambios parciales (p. ej. `{ firstName, lastName }` tras editar perfil) en el estado `user` y llama `authService.saveUser(updatedUser)` (solo persiste en `USE_MOCK`).
+    - `logout()`: pide confirmación (`window.confirm`), llama `authService.logout()` (limpia `gym-token` y `gym-session`), activa `loggedOut = true` y pone `user = null`.
   - `useAuth()` lanza un `Error` explícito si se invoca fuera de `<AuthProvider>`.
 
 - **`src/context/ReservationsContext.js` + `ReservationsProvider.jsx` + `src/hooks/useReservations.js`**:
@@ -274,7 +284,9 @@ src/
 
 Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 
-- **`src/lib/session.js`**: encapsula `localStorage` bajo la clave `'gym-session'` con `try/catch`. Exporta `loadSession()`, `saveSession(user)` y `clearSession()`.
+- **`src/lib/session.js`**: encapsula `localStorage` bajo la clave `'gym-session'` con `try/catch` (usada únicamente en modo simulado `USE_MOCK`). Exporta `loadSession()`, `saveSession(user)` y `clearSession()`.
+- **`src/lib/token.js`**: único punto de acceso a `'gym-token'` en `localStorage` (con `try/catch`). Exporta `getToken()`, `setToken(token)` y `clearToken()`.
+- **`src/lib/roles.js`**: define `ROLES` (`MEMBER`, `RECEPTIONIST`, `TRAINER`, `OWNER: 'GYM_OWNER'`), `roleLabel(role)` y `homeForRole(role)` (`MEMBER` → `'/inicio'`, cualquier otro rol o desconocido → `'/panel'`).
 - **`src/lib/dates.js`**: manejo seguro de fechas en zona horaria local y formato `es-PE`:
   - `parseDate(isoDate)`: convierte `'YYYY-MM-DD'` a `new Date(year, month - 1, day)` en medianoche local (**prohibido** usar `new Date('YYYY-MM-DD')` directo porque interpreta UTC y desfasa un día en América).
   - `toISODate(date = new Date())`: devuelve `'YYYY-MM-DD'` local.
@@ -296,10 +308,11 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `startOfWeek(isoDate)`: devuelve la fecha `'YYYY-MM-DD'` del lunes de esa semana.
 - **`src/lib/validators.js`**:
   - `validateEmail(email)`: valida presencia y patrón básico `^[^\s@]+@[^\s@]+\.[^\s@]+$`.
-  - `validateLogin({ email, password })`: devuelve `{ email?, password? }`.
-  - `validateRegister(values)`: exige `firstName`, `lastName`, `email` válido, `password` ≥ 8 caracteres con al menos una letra ASCII (`/[A-Za-z]/`) y un número (`/\d/`), `confirmPassword` idéntica y `acceptTerms === true`.
+  - `validateLogin({ identifier, password })`: valida correo o DNI (`validateIdentifier`, mínimo 3 caracteres) y contraseña (mínimo 6), devolviendo `{ identifier?, password? }`.
+  - `validateActivation({ identifier, password, confirmPassword, acceptsPrivacy })`: valida identificador, contraseña según `validateNewPassword` de `security.js` (tope 72 caracteres), confirmación y consentimiento expreso Ley N.° 29733.
+  - `validateRegister(values)`: heredada del registro anterior (sin uso actual).
 - **`src/lib/password.js`**:
-  - `getPasswordStrength(password)`: devuelve `0` (vacía), `1` (débil: < 8 chars o ≤ 2 puntos), `2` (media: 3 puntos) o `3` (fuerte: ≥ 4 puntos), sumando puntos por longitud ≥ 8 (base 1), ≥ 12, letras, números y símbolos. Lo usan `PasswordStrength.jsx` en `Registro` y `Seguridad`.
+  - `getPasswordStrength(password)`: devuelve `0` (vacía), `1` (débil: < 8 chars o ≤ 2 puntos), `2` (media: 3 puntos) o `3` (fuerte: ≥ 4 puntos), sumando puntos por longitud ≥ 8 (base 1), ≥ 12, letras, números y símbolos. Lo usan `PasswordStrength.jsx` en `ActivarCuenta` y `Seguridad`.
 - **`src/lib/security.js`**:
   - `PASSWORD_RULES`: 4 reglas Unicode (`length >= 8`, mayúscula `/\p{Lu}/u`, minúscula `/\p{Ll}/u`, número `/\d/`).
   - `getPasswordChecks(password)`: devuelve `[{ id, label, ok }]` para la lista de requisitos en vivo.
@@ -318,21 +331,22 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `methodShortLabel(methodId)`: devuelve `'Tarjeta'` o `'Yape'`.
   - `formatMoney(cents)`: formatea **céntimos enteros** a soles peruanos (`12000` → `'S/ 120.00'`). El dinero jamás se opera en punto flotante.
 
-### 5.4 Servicios simulados — "Backend falso" (`src/services/`)
+### 5.4 Capa de API y Servicios (`src/services/`)
 
-Todos simulan latencia real con `wait(ms)`, generan fechas dinámicas relativas a **hoy** y lanzan errores tipados con propiedad `.code` para que la UI decida por código:
+`src/services/api.js` provee la conexión HTTP real; los demás servicios simulan latencia con `wait(ms)` (salvo `auth.js`, que alterna entre API real y modo mock según `USE_MOCK`) y lanzan errores tipados con propiedad `.code` para que la UI decida por código:
 
-1. **`src/services/auth.js`** *(contraseñas y contador de fallos viven **solo en memoria**, jamás en `localStorage`)*:
-   - `passwords = { 1: 'Gym12345' }`, `MAX_FAILED_ATTEMPTS = 5`, `LOCK_MINUTES = 15`, `failedAttempts = {}`.
-   - Clase `AuthError(code, message, retryInMinutes = null)` + helper `lockedError(msLeft)`.
-   - `login(email, password)`: valida `demo@gym.com` contra `passwords[1]` (si el usuario cambió la clave en esa sesión de memoria, la nueva es la válida).
-   - `register(data)`: rechaza `demo@gym.com`, memoriza `passwords[2] = data.password` en memoria y devuelve `{ id: 2, ... }`.
-   - `changePassword(userId, currentPassword, newPassword)` — orden estricto:
-     1. Comprueba bloqueo activo (`msLeft > 0` → `TOO_MANY_ATTEMPTS` antes de mirar la contraseña para no dar pistas).
-     2. Comprueba contraseña actual (`passwords[userId] === undefined` o distinta → **fallar cerrado**): suma intento; al 5.º fallo fija `lockedUntil` a 15 min y lanza `TOO_MANY_ATTEMPTS`, si no lanza `WRONG_PASSWORD`.
-     3. Al acertar la actual, reinicia `failedAttempts[userId]` a cero.
-     4. Revalida `validateNewPassword` (`WEAK_PASSWORD`) y `newPassword === currentPassword` (`SAME_PASSWORD`), y actualiza `passwords[userId]`.
-   - `requestPasswordReset(_email)`: silenciado en lint con comentario explicativo; siempre resuelve `{ ok: true }` (anti-enumeración).
+0. **`src/services/api.js`** *(cliente central `fetch`)*:
+   - Lee `VITE_API_URL` (sin barra final); define `USE_MOCK = import.meta.env.DEV && API_URL === ''` y `DEFAULT_TIMEOUT_MS = 45000` (cold start de Render).
+   - Exporta `ApiError(code, message, { status, fields, detail })`, `setUnauthorizedHandler(handler)` y `apiRequest(endpoint, { method, body, auth, timeoutMs })`.
+   - Convierte errores HTTP y de red (`TIMEOUT`, `NETWORK_ERROR`, `NO_API_URL`, `INVALID_DATA` con `fieldsFrom` de FastAPI 422, `UNAUTHENTICATED`, `FORBIDDEN`, etc.) y respeta `{ detail: { code, message } }`. Ante 401 con token, limpia `gym-token` y dispara `onUnauthorized()`.
+
+1. **`src/services/auth.js`** *(API real en `/auth/*` + parte simulada en memoria)*:
+   - Adaptador `toUser(me)` (traduce `me.nombres`, `me.apellidos`, `me.contexto.rol`, `me.contexto.gimnasio_*` al objeto plano que usa la app).
+   - `login(identifier, password)`: en `USE_MOCK` delega a `mockLogin`; en modo real envía `POST /auth/login` (`auth: false`, incluyendo `gimnasio_codigo` si `VITE_GYM_CODE` existe), guarda el JWT vía `setToken`, limpia `gym-session` y traduce 401 a `INVALID_CREDENTIALS`.
+   - `activateAccount({ identifier, password, acceptsPrivacy })`: en `USE_MOCK` delega a `mockActivate`; en modo real envía `POST /auth/activar-cuenta` con `acepta_datos_ley_29733`, aplica anti-enumeración (`ACTIVATION_FAILED`) y luego inicia sesión con `login`.
+   - `restoreSession()`: en `USE_MOCK` lee `loadSession()` asegurando `role: 'MEMBER'`; en modo real limpia `gym-session`, comprueba `getToken()` y consulta `GET /auth/me` (en 401/403 limpia token y devuelve `null`; en fallo de red/5xx relanza para no expulsar al socio).
+   - `saveUser(user)` (solo persiste en `USE_MOCK`) y `logout()` (`clearToken()` + `clearSession()`).
+   - `passwords` (solo en memoria para el mock), `MAX_FAILED_ATTEMPTS = 5`, `LOCK_MINUTES = 15`, `failedAttempts = {}`, `AuthError`, `changePassword(userId, currentPassword, newPassword)` (aún simulado; falla cerrado si `passwords[userId] === undefined`) y `requestPasswordReset(_email)` (aún simulado, anti-enumeración).
 
 2. **`src/services/gym.js`** (clave `localStorage`: `'gym-billing'`):
    - Clase `GymError(code, message)`.
@@ -383,11 +397,13 @@ Todos simulan latencia real con `wait(ms)`, generan fechas dinámicas relativas 
    - `MeasurementError(code, message, fields = {})`.
    - `getProgress(userId)`, `saveMeasurement(userId, values)`, `updateMeasurement(userId, values)`, `saveWeightGoal(userId, goalKg)`, `deleteMeasurement(userId, date)`.
 
-### 5.5 Componentes reutilizables (`src/components/`, 40 archivos)
+### 5.5 Componentes reutilizables (`src/components/`, 42 archivos)
 
 #### Navegación, guardias y estructura
-- **`RequireAuth.jsx`**: si `!user && loggedOut` redirige a `/`; si `!user` redirige a `/login` guardando `state={{ from: location }}`; si hay sesión renderiza `<Outlet />`.
-- **`GuestOnly.jsx`**: si `user` existe, redirige a `/inicio`; si no, renderiza `<Outlet />`.
+- **`SessionLoader.jsx`**: pantalla de espera mientras se verifica la sesión (`Verificando tu sesión…`), con aviso tras 4 s si el servidor está despertando.
+- **`RequireAuth.jsx`**: espera `isCheckingSession` (`SessionLoader`), muestra `ErrorState` con `Reintentar` si falló la red (`sessionError`), redirige a `/` si `loggedOut`, o a `/login` con `state={{ from: location }}` si no hay `user`; con sesión renderiza `<Outlet />`.
+- **`GuestOnly.jsx`**: espera `isCheckingSession` (`SessionLoader`) y, si `user` existe, redirige a `homeForRole(user.role)`; si no, renderiza `<Outlet />`.
+- **`RequireRole.jsx`**: se monta dentro de `RequireAuth`; si `!allow.includes(user.role)` redirige a `homeForRole(user.role)` (solo UX; la seguridad real la impone la API con 403).
 - **`TabBar.jsx`**: barra inferior fija (`Inicio`, `Clases`, `Rutina`, `Progreso`, `Perfil`) con `NavLink`, estado activo visual y `pb-[env(safe-area-inset-bottom)]`.
 - **`PageHeader.jsx`**: cabecera reutilizable `{ title, backTo = '/perfil', backLabel = 'Perfil', onBackClick }` con `<Link>` táctil `size-11` y `<h1>`. Permite interceptar el regreso (p. ej. `EditarPerfil`).
 - **`PagePlaceholder.jsx`**: plantilla limpia para pantallas pendientes (`icon`, `title`, `description`, `backTo`).
@@ -401,7 +417,7 @@ Todos simulan latencia real con `wait(ms)`, generan fechas dinámicas relativas 
 - **`DeleteAccountSheet.jsx`**: hoja modal sobre `BottomSheet` (`{ open, userId, membershipEndDate, onClose, onRequested }`) que monta `DeleteContent` solo cuando `open` es `true`, exige escribir `ELIMINAR` (case-insensitive) y muestra `<p role="note">` ámbar si `membershipEndDate` existe.
 
 #### Formularios de cuenta, genéricos y accesibles
-- **`FormField.jsx`**: campo usado en `Login`, `Registro` y `Recuperar` (con toggle de contraseña y `aria-invalid`/`aria-describedby`).
+- **`FormField.jsx`**: campo usado en `Login`, `ActivarCuenta` y `Recuperar` (con toggle de contraseña y `aria-invalid`/`aria-describedby`).
 - **`TextField.jsx`**: campo controlado reutilizable `{ label, optional = false, hint, error, endAction = null, ...inputProps }` que usa `useId()`, combina `hint` + `error` en `aria-describedby` y reserva espacio (`pr-14`) cuando recibe `endAction`.
 - **`PasswordField.jsx`**: envuelve `TextField` con estado local `isVisible` y botón `type="button"` (`size-11`, `Eye`/`EyeOff`, `aria-pressed`, `aria-label`) independiente por campo.
 - **`PasswordStrength.jsx`**: barra de 3 tramos (`Débil`, `Media`, `Fuerte`) basada en `lib/password.js`.
@@ -423,10 +439,10 @@ Todos simulan latencia real con `wait(ms)`, generan fechas dinámicas relativas 
 - **`AttendanceCalendar.jsx`**: calendario mensual puro (`month`, `visitDates`, `today`) con `Set`, `aria-current="date"`, `(asististe)`/`(hoy)` en `sr-only` y leyenda visual.
 - **`LineChart.jsx`**, **`MeasureField.jsx`**, **`MeasurementForm.jsx`**, **`WeightGoalSheet.jsx`**, **`DeleteMeasurementSheet.jsx`**: gráfico SVG accesible con línea de meta, formulario dual crear/editar de hoy y hojas modales de meta y borrado.
 
-### 5.6 Pantallas por módulo (`src/pages/`, 26 archivos)
+### 5.6 Pantallas por módulo (`src/pages/`, 27 archivos)
 
 #### `mod_1_auth/auth/` — Autenticación, acceso y Perfil
-- **`Bienvenida.jsx` (`/`)**, **`Login.jsx` (`/login`)**, **`Registro.jsx` (`/registro`)**, **`Recuperar.jsx` (`/recuperar`)**, **`Qr.jsx` (`/qr`)**: acceso público, sesión inicial, recuperación anti-enumeración y placeholder para QR.
+- **`Bienvenida.jsx` (`/`)**, **`Login.jsx` (`/login`)**, **`ActivarCuenta.jsx` (`/activar-cuenta`)**, **`PanelProximamente.jsx` (`/panel`)**, **`Recuperar.jsx` (`/recuperar`)**, **`Qr.jsx` (`/qr`)**: acceso público, login con correo o DNI y aviso de sesión expirada, activación de cuenta con Ley 29733, pantalla temporal para roles no socio, recuperación anti-enumeración y placeholder para QR.
 - **`perfil/Perfil.jsx` (`/perfil`)**: tarjeta de iniciales, `<MembershipSection />`, menú de 6 secciones (`Editar perfil`, `Membresía y planes`, `Historial de pagos`, `Asistencias`, `Seguridad`, `Privacidad`) y botón cerrar sesión.
 - **`perfil/EditarPerfil.jsx` (`/perfil/editar`)**: `ProfileForm` renderiza su propio `<PageHeader onBackClick={handleBackClick} />` (en carga/error lo dibuja `EditarPerfil`), protege cambios sin guardar con `DiscardChangesSheet` (saltándose la guarda si `isRefreshing` para evitar falsos positivos tras guardar) y sincroniza `updateUser({ firstName, lastName })`.
 - **`perfil/Membresia.jsx` (`/perfil/membresia`)**: realiza **una** sola llamada a `getMembership(user.id)`, dibuja `<MembershipPanel />`, deriva `currentPlanId` (solo si `daysUntil(endDate) > 0`) y lo pasa a `<PlansSection />` (carga independiente con `getPlans`).
@@ -458,7 +474,8 @@ Todo acceso a `localStorage` va en `try/catch`:
 
 | Clave | Archivo dueño | Qué guarda y estructura |
 |---|---|---|
-| `gym-session` | `src/lib/session.js` | Sesión activa: `{ id, firstName, lastName, email }`. Se borra en `logout()`. |
+| `gym-token` | `src/lib/token.js` | Token JWT (`access_token`) de la API real. Se borra en `logout()` o al recibir 401/403 (excepción documentada en §9.3). |
+| `gym-session` | `src/lib/session.js` | Sesión activa en **modo simulado (`USE_MOCK`)**: `{ id, firstName, lastName, email, role, gym }`. Se borra en `logout()` y al iniciar sesión con API real. |
 | `gym-billing` | `src/services/gym.js` | Mapa por `userId`: `{ [userId]: { membership: { planId, plan, endDate } \| null, payments: [{ id, date, planName, amountCents, couponCode?, discountCents?, method, status }], idempotency?: { [key]: { payment, membership } } } }`. |
 | `gym-profile` | `src/services/profile.js` | Mapa por `userId`: `{ [userId]: { firstName, lastName, phone } }`. |
 | `gym-reservations` | `src/services/classes.js` | Mapa por `userId`: `{ [userId]: { reserved: [sessionId, ...], waitlist: [sessionId, ...] } }`. |
@@ -487,7 +504,7 @@ Todo acceso a `localStorage` va en `try/catch`:
   2. `error` / `errorCode` → `ErrorState` (sin botón Reintentar si es error definitivo como `NOT_FOUND`).
   3. Vacío (`null` o `length === 0`) → `EmptyCard` con acción clara.
   4. Datos → contenido atenuado con `opacity-60 transition-opacity` cuando `isRefreshing` es `true`.
-- **Mutaciones / acciones:** estado `isSubmitting` deshabilitando `<fieldset>` o botón, `try / catch / finally`, decisión estricta por **`err.code`** (nunca por `err.message`) y recarga (`reload()`) cuando aplique.
+- **Mutaciones / acciones y errores de API:** estado `isSubmitting` deshabilitando `<fieldset>` o botón, `try / catch / finally`, decisión estricta por **`error.code`** (nunca por el texto de `error.message`) y recarga (`reload()`) cuando aplique.
 - **Estado en la URL:** filtros y vistas compartibles (`?dia=`, `?tipo=`, `?metrica=`, `?rango=`, `?metodo=`, `?mes=`) en `useSearchParams`, clonando `new URLSearchParams(searchParams)`, borrando parámetros por defecto para mantener URLs limpias, usando `{ replace: true }` y **validando siempre** el valor leído.
 
 ---
@@ -507,9 +524,9 @@ Todo acceso a `localStorage` va en `try/catch`:
 
 ## 9. Seguridad (no negociable)
 
-1. **El servidor es la única autoridad:** guardias de ruta, botones deshabilitados y validaciones en cliente son **solo UX**. Precios, cupones, idempotencia de pagos, vigencia de membresía, racha/progreso semanal, bloqueo por intentos fallidos, cancelaciones y ventana de "solo hoy" se deciden en el servicio/backend.
+1. **El servidor es la única autoridad:** guardias de ruta (`RequireAuth`, `GuestOnly`, `RequireRole`), botones deshabilitados y validaciones en cliente son **solo UX**; los permisos reales los impone la API (401/403). Precios, cupones, idempotencia de pagos, vigencia de membresía, racha/progreso semanal, bloqueo por intentos fallidos, cancelaciones y ventana de "solo hoy" se deciden en el servicio/backend.
 2. **Integridad e idempotencia en pagos:** el cliente envía únicamente `planId`, `method`, texto de `couponCode` y `idempotencyKey`. El dinero se calcula en **céntimos enteros**. Un `GymError` reinicia la clave de intento; un error desconocido la conserva para evitar doble cobro al reintentar.
-3. **Sin secretos en el navegador:** prohibido guardar contraseñas, tokens reales o tarjetas en `localStorage`/`sessionStorage`. En el mock, las contraseñas y bloqueos viven solo en memoria; con FastAPI se usarán hashes en BD y cookies `HttpOnly`.
+3. **Sin secretos en el navegador (con excepción documentada):** prohibido guardar contraseñas o tarjetas en `localStorage`/`sessionStorage`, y en general tokens reales; **excepción documentada (Lección 11):** mientras el backend entregue JWT en el cuerpo de `/auth/login`, el token `gym-token` se guarda en `localStorage` exclusivamente a través de `src/lib/token.js` (`try/catch`), con mitigación futura planeada hacia cookies `HttpOnly`. En el mock, las contraseñas y bloqueos viven solo en memoria.
 4. **Anti-enumeración y fallar cerrado:** `/recuperar` responde igual exista o no el correo; `/perfil/pagos/:pagoId` responde `NOT_FOUND` tanto para ids inexistentes como de otro usuario; `changePassword` rechaza (`WRONG_PASSWORD`) cuando el mock no conoce la clave y verifica el bloqueo **antes** de comprobar la contraseña actual.
 5. **Privacidad y acciones destructivas:** consentimientos de marketing apagados por defecto (`promotions: false`), exportación JSON sin secretos, y eliminación con confirmación escrita (`ELIMINAR`) + plazo de gracia de 30 días cancelable.
 6. **Entradas no confiables y XSS:** validar toda entrada de URL o formulario; prohibido `dangerouslySetInnerHTML`, `console.log` con datos personales y `.env` en el repositorio.
@@ -540,7 +557,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 ## 11. Estado actual del proyecto, detalles técnicos conocidos y hoja de ruta
 
 ### Módulos completados hasta hoy (`main`)
-- **Base y Autenticación:** diseño mobile-first con Tailwind v4, `Bienvenida`, `Login`, `Registro`, `Recuperar`, `AuthContext` persistente y guardias `RequireAuth` / `GuestOnly`.
+- **Base y Autenticación:** diseño mobile-first con Tailwind v4, `Bienvenida`, `Login`, `ActivarCuenta`, `PanelProximamente`, `Recuperar`, `AuthContext` con restauración de sesión (`GET /auth/me`), cliente `apiRequest` (`USE_MOCK` en desarrollo sin `VITE_API_URL`) y guardias `RequireAuth` / `GuestOnly` / `RequireRole`.
 - **Inicio y Notificaciones:** dashboard por secciones independientes (`MembershipSection`, `NextClassSection`, `RoutineSection`), esqueletos, pull-to-refresh táctil + botón manual y bandeja `/notificaciones`.
 - **Clases y Reservas:** selector de 7 días y filtro de disciplina en URL, `DetalleClase`, `MisReservas` (Próximas/Historial), `ReservationsContext`, lista de espera, límite semanal (3), cruce horario, bloqueo de clases iniciadas, cancelación con confirmación previa y manejo de carrera.
 - **Rutina e Historial:** plan semanal de 6 días + descanso (`?dia=`), racha semanal, series completadas, peso levantado (kg) con referencia previa, protección ante cambio de día sin guardar e historial (`/rutina/historial`).
@@ -549,8 +566,8 @@ Todo acceso a `localStorage` va en `try/catch`:
 - **Checkout completo:** flujo sin barra inferior (`FocusLayout`), resumen de vigencia, cupón validado/recalculado en servidor (`CouponField`), selección de método e idempotencia ante reintentos (`Checkout` + `attemptKeyRef`).
 
 ### Detalles técnicos preexistentes a tener en cuenta (no tocar salvo encargo)
-- **Reglas de contraseña distintas entre Registro y Seguridad (decisión abierta del dueño):** `Registro.jsx` (`src/lib/validators.js`) exige ≥ 8 caracteres + `[A-Za-z]` + `\d`, mientras `Seguridad.jsx` (`src/lib/security.js`) exige ≥ 8 caracteres + `\p{Lu}` + `\p{Ll}` + `\d`. Además, `Seguridad.jsx` reutiliza `PasswordStrength.jsx` (`src/lib/password.js`, texto `"Seguridad: Débil/Media/Fuerte"`).
-- En `src/App.jsx` (líneas 73–76), las rutas `/perfil` y `/perfil/editar` aparecen declaradas dos veces seguidas dentro de `AppShell` (inocuo en React Router).
+- **Reglas de contraseña en `ActivarCuenta` y `Seguridad`:** `ActivarCuenta.jsx` (`validateActivation` en `src/lib/validators.js`) ya reutiliza `validateNewPassword` de `src/lib/security.js` (≥ 8 chars, mayúscula, minúscula, número, máximo 72); `validateRegister` permanece sin uso en `validators.js` pendiente de limpieza.
+- En `src/App.jsx`, las rutas `/perfil` y `/perfil/editar` aparecen declaradas dos veces seguidas dentro de `AppShell` (inocuo en React Router).
 - En `src/layouts/AppShell.jsx` (línea 7), existe un `console.log(location.pathname)` de depuración previa.
 - En `src/context/AuthProvider.jsx` (línea 34), `logout()` usa `window.confirm(...)` nativo (candidato futuro a `BottomSheet`).
 - En `src/services/classes.js`, `getNextReservation` se conserva exportada aunque `NextClassSection` ahora usa `ReservationsContext`.

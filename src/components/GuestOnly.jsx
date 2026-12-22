@@ -1,14 +1,15 @@
 import { Navigate, Outlet } from 'react-router'
 import { useAuth } from '../hooks/useAuth'
+import { homeForRole } from '../lib/roles'
+import SessionLoader from './SessionLoader'
 
 function GuestOnly() {
-    const { user } = useAuth() // guarda el usuario autenticado en la variable user
+  const { user, isCheckingSession } = useAuth()
 
-    if (user) { // si hay usuario autenticado, redirige a la página de inicio
-        return <Navigate to="/inicio" replace />
-    }
+  if (isCheckingSession) return <SessionLoader />
+  if (user) return <Navigate to={homeForRole(user.role)} replace />
 
-    return <Outlet />
+  return <Outlet />
 }
 
 export default GuestOnly
