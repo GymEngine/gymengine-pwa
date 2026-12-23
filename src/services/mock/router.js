@@ -1,5 +1,6 @@
 import { ApiError } from '../api'
-import { addDays, todayISO } from '../../lib/dates'
+import { addDays, toISODate, todayISO } from '../../lib/dates'
+import { centsToText, toCents } from '../../lib/money'
 import { loadDb, passCode, saveDb, uuid } from './db'
 
 // API falsa que vive en el navegador. Imita los endpoints reales (mismas rutas, mismos nombres de campos,
@@ -333,6 +334,114 @@ function listDayPasses(limit) {
     .slice(0, limit)
 }
 
+// ---------- Caja del día ----------
+// Una fecha válida de verdad: "2026-99-99" tiene la forma correcta pero no existe
+function isRealDate(text) {
+  if (!ISO_DATE.test(text)) return false
+  const [year, month, day] = text.split('-').map(Number)
+  return toISODate(new Date(year, month - 1, day)) === text
+}
+
+// Todos los cobros de una fecha: membresías (por el día en que se registró el pago) y pases diarios.
+// SUPOSICIÓN: las membresías ANULADAS no suman (se asume que se devolvió el dinero). Falta confirmarlo.
+function paymentsOf(db, date) {
+  const memberships = db.socios
+    .flatMap((socio) => socio.membresias)
+    .filter((item) => item.estado !== 'ANULADA' && toISODate(new Date(item.created_at)) === date)
+    .map((item) => ({ method: item.metodo_pago, cents: toCents(item.monto_pagado) }))
+
+  const passes = db.pases
+    .filter((pass) => pass.fecha === date && pass.estado !== 'ANULADO')
+    .map((pass) => ({ method: pass.metodo_pago, cents: toCents(pass.monto_pagado) }))
+
+  return { memberships, passes }
+}
+
+function summarizeCash(db, date) {
+  const { memberships, passes } = paymentsOf(db, date)
+  const all = [...memberships, ...passes]
+
+  // SUPOSICIÓN: "efectivo esperado" = solo lo cobrado en EFECTIVO (no hay fondo inicial en caja)
+  const cash = all.filter((payment) => payment.method === 'EFECTIVO').reduce((total, payment) => total + payment.cents, 0)
+  const total = all.reduce((sum, payment) => sum + payment.cents, 0)
+
+  const byMethod = new Map()
+  for (const payment of all) {
+    const current = byMethod.get(payment.method) ?? { cents: 0, count: 0 }
+    byMethod.set(payment.method, { cents: current.cents + payment.cents, count: current.count + 1 })
+  }
+
+  return {
+    cashCents: cash,
+    digitalCents: total - cash,
+    totalCents: total,
+    membershipCount: memberships.length,
+    passCount: passes.length,
+    breakdown: [...byMethod.entries()]
+      .sort((a, b) => b[1].cents - a[1].cents)
+      .map(([method, value]) => ({ metodo_pago: method, total: centsToText(value.cents), cantidad: value.count })),
+  }
+}
+
+// ---------- GET /reception/caja/resumen?fecha= ----------
+function cashSummary(date) {
+  const db = loadDb()
+  const day = date || todayISO()
+  if (!isRealDate(day)) throw invalid({ fecha: 'Input should be a valid date' })
+
+  const summary = summarizeCash(db, day)
+  return {
+    fecha: day,
+    efectivo_esperado: centsToText(summary.cashCents),
+    total_digital: centsToText(summary.digitalCents),
+    total_general: centsToText(summary.totalCents),
+    cantidad_membresias: summary.membershipCount,
+    cantidad_pases_diarios: summary.passCount,
+    ya_cerrada: db.cierres.some((closing) => closing.fecha === day),
+    desglose_por_metodo: summary.breakdown,
+  }
+}
+
+// ---------- POST /reception/caja/cierre ----------
+// SUPOSICIÓN: un solo cierre por día (el segundo da 409) y no se puede deshacer.
+function closeCash(body) {
+  const db = loadDb()
+  const fields = {}
+  const day = body.fecha || todayISO()
+  const counted = toCents(body.efectivo_contado ?? '')
+  const note = body.observacion ? String(body.observacion).trim() : null
+
+  if (!isRealDate(day)) fields.fecha = 'Input should be a valid date'
+  if (Number.isNaN(counted) || counted < 0) fields.efectivo_contado = 'Input should be greater than or equal to 0'
+  if (note && note.length > 500) fields.observacion = 'String should have at most 500 characters'
+  if (Object.keys(fields).length > 0) throw invalid(fields)
+
+  if (db.cierres.some((closing) => closing.fecha === day)) throw new ApiError('CONFLICT', undefined, { status: 409 })
+
+  const summary = summarizeCash(db, day)
+  const closing = {
+    id: uuid(),
+    fecha: day,
+    efectivo_esperado: centsToText(summary.cashCents),
+    efectivo_contado: centsToText(counted),
+    diferencia: centsToText(counted - summary.cashCents), // negativo = faltó dinero; positivo = sobró
+    total_digital: centsToText(summary.digitalCents),
+    observacion: note || null,
+    created_at: new Date().toISOString(),
+  }
+  db.cierres.push(closing)
+  saveDb()
+  return closing
+}
+
+// ---------- GET /reception/caja/cierres?limite= ----------
+function listClosings(limit) {
+  return loadDb()
+    .cierres.slice()
+    .sort((a, b) => (a.fecha === b.fecha ? b.created_at.localeCompare(a.created_at) : b.fecha.localeCompare(a.fecha)))
+    .slice(0, limit)
+}
+
 // ---------- Tabla de rutas ----------
 // Rutas con un id dentro: devuelven el id si coinciden, o null si no
 function cancelMatch(route) {
@@ -358,6 +467,9 @@ export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
   else if (route === 'POST /reception/pases-diarios') result = createDayPass(body ?? {})
   else if (cancelMatch(route)) result = cancelMembership(cancelMatch(route), body ?? {})
   else if (freezeMatch(route)) result = freezeMembership(freezeMatch(route), body ?? {})
+  else if (route === 'GET /reception/caja/resumen') result = cashSummary(url.searchParams.get('fecha') ?? '')
+  else if (route === 'POST /reception/caja/cierre') result = closeCash(body ?? {})
+  else if (route === 'GET /reception/caja/cierres') result = listClosings(Number(url.searchParams.get('limite') ?? 10))
   else throw new ApiError('NOT_FOUND', undefined, { status: 404 })
 
   // Como pasaría por la red: el cliente recibe una COPIA, no los objetos internos

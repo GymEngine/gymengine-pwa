@@ -1,9 +1,10 @@
 import { addDays, todayISO } from '../../lib/dates'
+import { centsToText, toCents } from '../../lib/money'
 
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 2 // 2: se agregaron pases diarios y congelamientos
+const DB_VERSION = 3 // 2: pases diarios y congelamientos · 3: fecha real de pago y cierres de caja
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -24,7 +25,8 @@ function membership(userId, plan, startOffsetDays, method = 'YAPE') {
     metodo_pago: method,
     estado: 'ACTIVA',
     motivo_anulacion: null,
-    created_at: new Date().toISOString(),
+    // El pago se hizo el día que empezó la membresía (a mediodía, hora local). La caja usa esta fecha.
+    created_at: new Date(`${start}T12:00:00`).toISOString(),
   }
 }
 
@@ -74,7 +76,26 @@ function seed() {
     { id: 2, codigo: passCode(today, 2), nombre_visitante: 'Lucía Prado', monto_pagado: '15.00', moneda: 'PEN', metodo_pago: 'YAPE', estado: 'ACTIVO', fecha: today, created_at: new Date().toISOString() },
   ]
 
-  return { version: DB_VERSION, plans, socios, pases, congelamientos: [] }
+  // Cierres de caja de días anteriores (para que el historial no empiece vacío)
+  const closing = (daysAgo, expected, counted, digital, note) => {
+    const date = addDays(today, -daysAgo)
+    return {
+      id: uuid(),
+      fecha: date,
+      efectivo_esperado: expected,
+      efectivo_contado: counted,
+      diferencia: centsToText(toCents(counted) - toCents(expected)),
+      total_digital: digital,
+      observacion: note,
+      created_at: new Date(`${date}T20:30:00`).toISOString(),
+    }
+  }
+  const cierres = [
+    closing(1, '254.00', '254.00', '318.00', null),
+    closing(2, '120.00', '115.00', '89.00', 'Faltaron 5 soles de vuelto'),
+  ]
+
+  return { version: DB_VERSION, plans, socios, pases, congelamientos: [], cierres }
 }
 
 export function loadDb() {
