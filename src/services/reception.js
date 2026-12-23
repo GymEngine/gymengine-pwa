@@ -151,3 +151,56 @@ export async function listDayPasses(limit = 30) {
   const items = await request(MODULE, `/reception/pases-diarios?limite=${limit}`)
   return items.map(toDayPass)
 }
+
+// ---- Caja del día ----
+
+function toCashSummary(data) {
+  return {
+    date: data.fecha,
+    expectedCash: Number(data.efectivo_esperado),
+    digitalTotal: Number(data.total_digital),
+    grandTotal: Number(data.total_general),
+    membershipCount: data.cantidad_membresias,
+    dayPassCount: data.cantidad_pases_diarios,
+    isClosed: data.ya_cerrada,
+    breakdown: data.desglose_por_metodo.map((item) => ({
+      method: item.metodo_pago,
+      total: Number(item.total),
+      count: item.cantidad,
+    })),
+  }
+}
+
+function toCashClosing(data) {
+  return {
+    id: data.id,
+    date: data.fecha,
+    expectedCash: Number(data.efectivo_esperado),
+    countedCash: Number(data.efectivo_contado),
+    difference: Number(data.diferencia), // negativo = faltó dinero, positivo = sobró
+    digitalTotal: Number(data.total_digital),
+    note: data.observacion ?? '',
+  }
+}
+
+// Sin fecha, la API usa "hoy" en la zona horaria del gimnasio
+export async function getCashSummary(date) {
+  const endpoint = date ? `/reception/caja/resumen?fecha=${encodeURIComponent(date)}` : '/reception/caja/resumen'
+  return toCashSummary(await request(MODULE, endpoint))
+}
+
+export async function closeCash({ countedCash, note }) {
+  const data = await request(MODULE, '/reception/caja/cierre', {
+    method: 'POST',
+    body: {
+      efectivo_contado: toAmountText(countedCash),
+      ...(note.trim() ? { observacion: note.trim() } : {}),
+    },
+  })
+  return toCashClosing(data)
+}
+
+export async function listCashClosings(limit = 10) {
+  const items = await request(MODULE, `/reception/caja/cierres?limite=${limit}`)
+  return items.map(toCashClosing)
+}
