@@ -1,4 +1,4 @@
-import { House, LogOut, Ticket, UserPlus, Users } from 'lucide-react'
+import { Banknote, House, LogOut, Ticket, UserPlus, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import MockDataNotice from '../../components/MockDataNotice'
 import { useAuth } from '../../hooks/useAuth'
@@ -7,8 +7,9 @@ import { roleLabel } from '../../lib/roles'
 const NAV_ITEMS = [
   { to: '/recepcion', label: 'Inicio', icon: House, end: true },
   { to: '/recepcion/socios', label: 'Socios', icon: Users, end: true },
-  { to: '/recepcion/socios/nuevo', label: 'Nuevo socio', icon: UserPlus, end: true },
+  { to: '/recepcion/socios/nuevo', label: 'Nuevo socio', shortLabel: 'Nuevo', icon: UserPlus, end: true },
   { to: '/recepcion/pases', label: 'Pases', icon: Ticket, end: true },
+  { to: '/recepcion/caja', label: 'Caja', icon: Banknote, end: true },
 ]
 
 // Pantalla de escritorio: menú lateral fijo. Celular: barra superior + menú inferior.
@@ -80,9 +81,9 @@ function RecepcionLayout() {
       {/* Menú inferior (solo celular) */}
       <nav
         aria-label="Recepción"
-        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 bg-white pb-[env(safe-area-inset-bottom)] ring-1 ring-brand-100 lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 bg-white pb-[env(safe-area-inset-bottom)] ring-1 ring-brand-100 lg:hidden"
       >
-        {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+        {NAV_ITEMS.map(({ to, label, shortLabel, icon: Icon, end }) => (
           <NavLink
             key={to}
             to={to}
@@ -94,7 +95,7 @@ function RecepcionLayout() {
             }
           >
             <Icon size={20} aria-hidden="true" />
-            {label}
+            {shortLabel ?? label}
           </NavLink>
         ))}
       </nav>

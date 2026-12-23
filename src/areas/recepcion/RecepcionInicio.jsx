@@ -1,8 +1,6 @@
-import { Search, Ticket, UserPlus } from 'lucide-react'
+import { Banknote, Search, Ticket, UserPlus } from 'lucide-react'
 import { Link } from 'react-router'
 import { useAuth } from '../../hooks/useAuth'
-
-const COMING_SOON = ['Caja del día y cierre']
 
 function RecepcionInicio() {
   const { user } = useAuth()
@@ -51,16 +49,20 @@ function RecepcionInicio() {
             <span className="text-sm text-slate-500">Visitantes de un solo día</span>
           </span>
         </Link>
-      </div>
 
-      <h2 className="mt-8 text-sm font-bold tracking-wide text-slate-500 uppercase">Próximamente</h2>
-      <ul className="mt-2 space-y-2">
-        {COMING_SOON.map((item) => (
-          <li key={item} className="rounded-2xl bg-white/60 px-4 py-3 text-sm text-slate-500 ring-1 ring-brand-100">
-            {item}
-          </li>
-        ))}
-      </ul>
+        <Link
+          to="/recepcion/caja"
+          className="flex min-h-24 items-center gap-4 rounded-3xl bg-white p-5 ring-1 ring-brand-100 transition active:scale-[0.98]"
+        >
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-brand-100 text-brand-700">
+            <Banknote size={24} aria-hidden="true" />
+          </span>
+          <span>
+            <span className="block font-bold">Caja del día</span>
+            <span className="text-sm text-slate-500">Cobros de hoy y cierre de caja</span>
+          </span>
+        </Link>
+      </div>
     </div>
   )
 }
