@@ -11,7 +11,7 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 | Parte | Estado | Repositorio |
 |---|---|---|
 | **Cliente** (socios del gimnasio): autenticación, sesión, inicio, reserva de clases, rutinas e historial, progreso corporal y metas, perfil, membresía, planes, pagos, checkout, asistencias, seguridad y privacidad | **En desarrollo activo (login/activación en API real; resto mock)** | Este repositorio (frontend) |
-| **Plataformas de personal** (`src/areas/<rol>`): Recepción (`recepcion`), Coach (`coach`, futuro) y Dueño (`dueno`, futuro) | **Recepción parte 2 en `src/areas/recepcion` (membresías y pases diarios simulados con contrato real)** | Este repositorio (frontend) |
+| **Plataformas de personal** (`src/areas/<rol>`): Recepción (`recepcion`), Coach (`coach`, futuro) y Dueño (`dueno`, futuro) | **Recepción completa en `src/areas/recepcion` (socios, membresías, pases diarios y caja del día simulados con contrato real)** | Este repositorio (frontend) |
 | **Backend real** (FastAPI + PostgreSQL en Neon) | Conectado para `/auth/*`; endpoints de personal/socio en progreso | Repositorio separado |
 
 - **Idioma:** toda la interfaz de usuario, mensajes de error/éxito, comentarios explicativos, documentación y mensajes de commit van en **español**. Los identificadores de código (variables, funciones, props, estados, claves internas) van en **inglés** (`user`, `session`, `isLoading`, `reload`), salvo los nombres de rutas y pantallas ya establecidos en español (`/clases`, `Inicio`, `MisReservas`, `DetalleClase`, `Asistencias`, `Seguridad`, `Privacidad`, `PagoDetalle`).
@@ -81,7 +81,7 @@ npm run preview    # sirve localmente el build de producción
 
 ## 4. Arquitectura general, árbol completo de `src/` y mapa de rutas
 
-### Árbol completo de archivos en `src/` (123 archivos)
+### Árbol completo de archivos en `src/` (126 archivos)
 
 ```text
 src/
@@ -95,16 +95,18 @@ src/
 ├── areas/                                    # Plataformas de personal, una carpeta por rol (carga lazy)
 │   └── recepcion/
 │       ├── constants.js                      # Opciones de documento/método de pago alineadas al contrato y etiquetas
-│       ├── format.js                         # Formateo de soles PEN (decimales) y badge de estado de membresía (incl. Congelada)
+│       ├── format.js                         # Formateo de soles PEN (decimales), estado de membresía y diferencia de caja
 │       ├── usePlans.js                       # Hook compartido de carga/reintento de planes activos (NuevoSocio y RenewDialog)
-│       ├── RecepcionLayout.jsx               # Marco responsive (sidebar desktop + top/bottom bar móvil de 4 pestañas + MockDataNotice)
-│       ├── RecepcionInicio.jsx               # Panel inicial de Recepción con accesos directos (socios, nuevo, pases)
+│       ├── RecepcionLayout.jsx               # Marco responsive (sidebar desktop + barra móvil de 5 pestañas + MockDataNotice)
+│       ├── RecepcionInicio.jsx               # Panel inicial de Recepción con cuadrícula 2×2 (socios, nuevo, pases, caja)
 │       ├── Socios.jsx                        # Buscador con debounce (300 ms), anti-race y acciones Renovar/Congelar/Anular
 │       ├── NuevoSocio.jsx                    # Alta de socio + primera membresía opcional y mapeo de errores 422/409
 │       ├── RenewDialog.jsx                   # Diálogo modal para registrar/renovar membresía
 │       ├── FreezeDialog.jsx                  # Diálogo modal para congelar membresía (1–90 días)
 │       ├── CancelDialog.jsx                  # Diálogo modal destructivo para anular membresía con motivo
-│       └── PasesDiarios.jsx                  # Registro de pases diarios de visitantes y resumen del día
+│       ├── PasesDiarios.jsx                  # Registro de pases diarios de visitantes y resumen del día
+│       ├── CloseCashDialog.jsx               # Diálogo modal para contar efectivo y cerrar la caja del día
+│       └── Caja.jsx                          # Resumen del día, desglose por método, cierre e historial de cierres
 ├── context/
 │   ├── AuthContext.js                        # Objeto createContext(null) de sesión
 │   ├── AuthProvider.jsx                      # Proveedor de sesión (restauración, 401, login, activateAccount, updateUser, logout)
@@ -120,6 +122,7 @@ src/
 │   ├── calendar.js                           # Utilidades puras de meses 'YYYY-MM', semanas y títulos es-PE
 │   ├── dates.js                              # Parseo local seguro, todayISO(), cálculos y formateo Intl (es-PE)
 │   ├── measurements.js                       # Límites antropométricos, parseo decimal y validadores de progreso
+│   ├── money.js                              # Conversión segura texto/número ↔ céntimos enteros (toCents, centsToText)
 │   ├── password.js                           # Cálculo de fortaleza de contraseña (0 a 3)
 │   ├── profile.js                            # Normalización/validación de nombres, teléfono peruano e iniciales
 │   ├── roles.js                              # Constantes de rol (ROLES), áreas por rol (AREAS, areasForRole, rolesForArea) y homeForRole
@@ -242,6 +245,7 @@ src/
 | Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion/socios` | `Socios` | Buscador y listado de socios. |
 | Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion/socios/nuevo` | `NuevoSocio` | Alta de socio con plan inicial opcional. |
 | Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion/pases` | `PasesDiarios` | Cobro de pases diarios y listado/total de hoy. |
+| Privada (`RequireAuth` + `RequireRole [RECEPTIONIST, GYM_OWNER]`) | `RecepcionLayout` (lazy + `Suspense`) | `/recepcion/caja` | `Caja` | Resumen de caja de hoy, desglose, cierre e historial. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/notificaciones` | `Notificaciones` | Pantalla completa sin barra inferior. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/qr` | `Qr` | Pensada para mostrar el pase de entrada sin distracciones. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` (`TabBar` + `ReservationsProvider`) | `/inicio` | `Inicio` | Pestaña 1 de `TabBar`. |
@@ -340,7 +344,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `validateLogin({ identifier, password })`: valida correo o DNI (`validateIdentifier`, mínimo 3 caracteres) y contraseña (mínimo 6), devolviendo `{ identifier?, password? }`.
   - `validateActivation({ identifier, password, confirmPassword, acceptsPrivacy })`: valida identificador, contraseña según `validateNewPassword` de `security.js` (tope 72 caracteres), confirmación y consentimiento expreso Ley N.° 29733.
   - `validateNewMember(values)`: valida alta de socio en Recepción (`documentType` DNI de 8 dígitos u otros de 6–20 chars, `firstName`, `lastName`, `email` opcional, `phone` opcional de 7–15 dígitos, y `amount` si hay `planId` elegido).
-  - `validateRenewal(values)`, `validateFreeze(values)`, `validateCancellation(values)`, `validateDayPass(values)`: validaciones de renovación (`planId`, `amount`, `startsAt`), congelamiento (1–90 días enteros, `startsAt`), anulación (motivo 3–255 chars) y pase diario (`visitorName` 2–120 chars, `amount`), reutilizando la helper privada `validateAmount`.
+  - `validateRenewal(values)`, `validateFreeze(values)`, `validateCancellation(values)`, `validateDayPass(values)`, `validateCashClosing(values)`: validaciones de renovación (`planId`, `amount`, `startsAt`), congelamiento (1–90 días enteros, `startsAt`), anulación (motivo 3–255 chars), pase diario (`visitorName` 2–120 chars, `amount`) y cierre de caja (`countedCash` ≥ 0, `note` ≤ 500 chars), reutilizando `validateAmount`.
   - `validateRegister(values)`: heredada del registro anterior (sin uso actual).
 - **`src/lib/password.js`**:
   - `getPasswordStrength(password)`: devuelve `0` (vacía), `1` (débil: < 8 chars o ≤ 2 puntos), `2` (media: 3 puntos) o `3` (fuerte: ≥ 4 puntos), sumando puntos por longitud ≥ 8 (base 1), ≥ 12, letras, números y símbolos. Lo usan `PasswordStrength.jsx` en `ActivarCuenta` y `Seguridad`.
@@ -361,6 +365,10 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `PAYMENT_METHODS`: `[{ id: 'tarjeta', label: 'Tarjeta de crédito o débito', short: 'Tarjeta' }, { id: 'yape', label: 'Yape', short: 'Yape' }]`.
   - `methodShortLabel(methodId)`: devuelve `'Tarjeta'` o `'Yape'`.
   - `formatMoney(cents)`: formatea **céntimos enteros** a soles peruanos (`12000` → `'S/ 120.00'`). El dinero jamás se opera en punto flotante.
+- **`src/lib/money.js`**: utilidades puras para plataformas de personal donde la API intercambia montos en texto decimal (`"89.50"`):
+  - **Por qué céntimos:** en punto flotante `0.1 + 0.2 !== 0.3`; convertir primero a enteros evita centavos fantasma al sumar cobros y restar diferencias de caja.
+  - `toCents(value)`: acepta texto con coma o punto (o número) y devuelve céntimos enteros (o `NaN` si está vacío o es inválido).
+  - `centsToText(cents)`: convierte céntimos enteros a texto con punto y 2 decimales (`"89.50"`, `"-5.00"`).
 
 ### 5.4 Capa de API y Servicios (`src/services/`)
 
@@ -370,7 +378,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
    - `api.js`: lee `VITE_API_URL` (sin barra final); define `USE_MOCK = import.meta.env.DEV && API_URL === ''` y `DEFAULT_TIMEOUT_MS = 45000` (cold start de Render). Exporta `ApiError(code, message, { status, fields, detail })`, `setUnauthorizedHandler(handler)` y `apiRequest(endpoint, { method, body, auth, timeoutMs })`. Convierte errores HTTP/red (`TIMEOUT`, `NETWORK_ERROR`, `NO_API_URL`, `INVALID_DATA` con `fieldsFrom` de FastAPI 422, etc.) y ante 401 con token limpia `gym-token` y dispara `onUnauthorized()`.
    - `config.js`: lee `VITE_MOCK_MODULES` (`reception,coach,owner`) y exporta `isMocked(moduleName)` (`USE_MOCK || MOCKED_MODULES.includes(moduleName)`). Para pasar un módulo a la API real, basta quitarlo de `VITE_MOCK_MODULES` en `.env`.
    - `request.js`: puerta única `request(moduleName, endpoint, options)`. Si `isMocked(moduleName)` importa dinámicamente `./mock/router` (`mockRequest`); si no, delega en `apiRequest`.
-   - `mock/db.js`: base simulada compartida (`gym-mock-db`, `version: 2`) en `localStorage` con respaldo `memoryDb`, 4 planes (1 inactivo), 8 socios de ejemplo, 2 pases diarios de hoy (`passCode`) y arreglo `congelamientos`. `mock/router.js`: responde los endpoints del contrato (`GET /reception/planes`, `GET /reception/socios/buscar`, `POST /reception/socios`, `POST /reception/membresias`, `PATCH /reception/membresias/:id/anular`, `POST /reception/membresias/:id/congelar`, `GET/POST /reception/pases-diarios`) imitando validaciones 422, conflicto 409 y devolviendo copias (`structuredClone`). En `SocioBusquedaOut` añade los 3 **campos propuestos al backend** (`membresia_id`, `plan_nombre`, `congelada_hasta`) y marca las reglas asumidas con `SUPOSICIÓN` (`MAX_FREEZE_DAYS_PER_YEAR = 90`, extensión de `fecha_fin`).
+   - `mock/db.js`: base simulada compartida (`gym-mock-db`, `version: 3`) en `localStorage` con respaldo `memoryDb`, 4 planes (1 inactivo), 8 socios de ejemplo (membresías con `created_at` a mediodía local del día de pago), 2 pases diarios de hoy (`passCode`), arreglo `congelamientos` y 2 cierres anteriores (`cierres`). `mock/router.js`: responde los endpoints del contrato (`GET /reception/planes`, `GET /reception/socios/buscar`, `POST /reception/socios`, `POST /reception/membresias`, `PATCH /reception/membresias/:id/anular`, `POST /reception/membresias/:id/congelar`, `GET/POST /reception/pases-diarios`, `GET /reception/caja/resumen`, `POST /reception/caja/cierre`, `GET /reception/caja/cierres`) imitando validaciones 422 (`isRealDate` para fechas reales), conflicto 409, aritmética de caja en céntimos (`toCents`/`centsToText`) y devolviendo copias (`structuredClone`). En `SocioBusquedaOut` añade los 3 **campos propuestos al backend** (`membresia_id`, `plan_nombre`, `congelada_hasta`) y marca las reglas asumidas con `SUPOSICIÓN` (`MAX_FREEZE_DAYS_PER_YEAR = 90`, extensión de `fecha_fin`; y en caja: efectivo esperado solo `EFECTIVO` sin fondo inicial, membresías anuladas no suman y un solo cierre por día con 409 al repetir).
 
 1. **`src/services/auth.js`** *(API real en `/auth/*` + parte simulada en memoria)*:
    - Adaptador `toUser(me)` (traduce `me.nombres`, `me.apellidos`, `me.contexto.rol`, `me.contexto.gimnasio_*` al objeto plano que usa la app).
@@ -381,8 +389,8 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
    - `passwords` (solo en memoria para el mock), `MAX_FAILED_ATTEMPTS = 5`, `LOCK_MINUTES = 15`, `failedAttempts = {}`, `AuthError`, `changePassword(userId, currentPassword, newPassword)` (aún simulado; falla cerrado si `passwords[userId] === undefined`) y `requestPasswordReset(_email)` (aún simulado, anti-enumeración).
 
 1b. **`src/services/reception.js`** *(módulo `'reception'` vía `request()`)*:
-   - Adaptadores `toPlan`, `toMember`, `toMembership` y `toDayPass` (ES→EN, `Number(precio)` para montos decimales) y helper `toAmountText` (normaliza coma decimal a punto con 2 decimales). En `toMember`, los campos propuestos al backend se leen con tolerancia `?? null`: `membershipId` (`membresia_id`), `planName` (`plan_nombre`) y `frozenUntil` (`congelada_hasta`).
-   - `listPlans()`, `searchMembers(query)`, `createMember(...)`, `registerMembership(...)` (`POST /reception/membresias`), `freezeMembership(...)` (`POST .../congelar`), `cancelMembership(...)` (`PATCH .../anular`), `createDayPass(...)` y `listDayPasses(limit = 30)`.
+   - Adaptadores `toPlan`, `toMember`, `toMembership`, `toDayPass`, `toCashSummary` y `toCashClosing` (ES→EN, `Number(...)` para montos decimales) y helper `toAmountText` (normaliza coma decimal a punto con 2 decimales). En `toMember`, los campos propuestos al backend se leen con tolerancia `?? null`: `membershipId` (`membresia_id`), `planName` (`plan_nombre`) y `frozenUntil` (`congelada_hasta`).
+   - `listPlans()`, `searchMembers(query)`, `createMember(...)`, `registerMembership(...)` (`POST /reception/membresias`), `freezeMembership(...)` (`POST .../congelar`), `cancelMembership(...)` (`PATCH .../anular`), `createDayPass(...)`, `listDayPasses(limit = 30)`, `getCashSummary(date)` (sin fecha usa el "hoy" del servidor), `closeCash({ countedCash, note })` y `listCashClosings(limit = 10)`.
 
 2. **`src/services/gym.js`** (clave `localStorage`: `'gym-billing'`):
    - Clase `GymError(code, message)`.
@@ -506,16 +514,17 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`NotFound.jsx` (`*`)**: página 404 con enlace a `/inicio`.
 - **`Checkout.jsx` (`/checkout/:planId`)**: corre dentro de `FocusLayout`, monta `<CheckoutForm key={summary.plan.id}>`, integra `<CouponField>` recalculando `totalCents` derivado, genera clave única de intento por clic (`attemptKeyRef` con `crypto.randomUUID?.()` + fallback local, limpiándose solo ante `GymError` y nunca ante fallos de red) y muestra comprobante final.
 
-#### `src/areas/recepcion/` — Plataforma de Recepción (carga lazy, 11 archivos)
+#### `src/areas/recepcion/` — Plataforma de Recepción (carga lazy, 13 archivos)
 - **`constants.js`**: opciones `DOCUMENT_TYPE_OPTIONS`, `PAYMENT_METHOD_OPTIONS` y `paymentMethodLabel` alineadas al contrato.
-- **`format.js`**: `formatMoney(amount)` en soles decimales PEN (distinto de `lib/billing.js`, que trabaja en céntimos enteros) y `membershipStatus(member)` (5 estados: `NONE`, `FROZEN` `"Congelada"`, `EXPIRED`, `EXPIRING`, `ACTIVE`, usando `daysUntil`).
+- **`format.js`**: `formatMoney(amount)` en soles decimales PEN (distinto de `lib/billing.js`, que trabaja en céntimos enteros), `membershipStatus(member)` (5 estados: `NONE`, `FROZEN` `"Congelada"`, `EXPIRED`, `EXPIRING`, `ACTIVE`, usando `daysUntil`) y `describeDifference(difference)` (compara con `toCents`: `EXACT`, `OVER`, `SHORT`).
 - **`usePlans.js`**: hook compartido para cargar planes vendibles con patrón `ignore` + `retryKey` (`NuevoSocio` y `RenewDialog`).
-- **`RecepcionLayout.jsx`**: marco responsive con menú lateral fijo (`lg:`), cabecera y barra inferior móvil de 4 pestañas (`grid-cols-4`, `pb-[env(safe-area-inset-bottom)]`) y `<MockDataNotice moduleName="reception" />`.
-- **`RecepcionInicio.jsx` (`/recepcion`)**: saludo al personal, accesos directos a socios, nuevo socio y pases diarios, y lista de próximos módulos (`Caja del día y cierre`).
+- **`RecepcionLayout.jsx`**: marco responsive con menú lateral fijo (`lg:`), cabecera y barra inferior móvil de 5 pestañas (`grid-cols-5`, `shortLabel: 'Nuevo'` en "Nuevo socio", `pb-[env(safe-area-inset-bottom)]` y `min-h-14`) y `<MockDataNotice moduleName="reception" />`.
+- **`RecepcionInicio.jsx` (`/recepcion`)**: saludo al personal y cuadrícula 2×2 con accesos directos a socios, nuevo socio, pases diarios y caja del día.
 - **`Socios.jsx` (`/recepcion/socios`)**: búsqueda con debounce (300 ms), `requestKey` + bandera anti-race `ignore`, tarjetas de 2 columnas en desktop, aviso verde `role="status"` y botones de acción: **Renovar** siempre visible; **Congelar** solo si hay `membershipId && isActive && !frozenUntil`; **Anular** solo si hay `membershipId` (si la API real aún no manda `membresia_id`, ambos se ocultan). Tras cada acción sube `retryKey`.
-- **`RenewDialog.jsx`**, **`FreezeDialog.jsx`**, **`CancelDialog.jsx`**: diálogos sobre `Dialog.jsx` para renovar (sugiere iniciar al vencer la actual si sigue activa), congelar (1–90 días, maneja `CONFLICT` y `INVALID_DATA`) y anular con motivo obligatorio (3–255 chars).
+- **`RenewDialog.jsx`**, **`FreezeDialog.jsx`**, **`CancelDialog.jsx`**, **`CloseCashDialog.jsx`**: diálogos sobre `Dialog.jsx` para renovar (sugiere iniciar al vencer la actual si sigue activa), congelar (1–90 días, maneja `CONFLICT` y `INVALID_DATA`), anular con motivo obligatorio (3–255 chars) y cerrar caja (esperado vs vista previa de diferencia en céntimos, maneja `CONFLICT` refrescando).
 - **`NuevoSocio.jsx` (`/recepcion/socios/nuevo`)**: usa `usePlans()`, formulario en dos `<fieldset>` (`validateNewMember`), rellena monto al elegir plan, mapea errores 409 y 422 (`API_FIELD_TO_FORM_FIELD`) y muestra resumen de alta exitosa.
 - **`PasesDiarios.jsx` (`/recepcion/pases`)**: formulario de cobro de pase diario (`validateDayPass`, precio sugerido `'15.00'`) + lista y total recaudado del día (`todayISO()`, filtrando `pass.date === today`).
+- **`Caja.jsx` (`/recepcion/caja`)**: carga simultánea con `Promise.all([getCashSummary(), listCashClosings()])` y patrón `result = { key, ... }`, 3 tarjetas de resumen, desglose por método, botón o estado de caja cerrada (`CloseCashDialog` montado solo mientras `isClosing && summary`) e historial de cierres anteriores.
 
 ---
 
@@ -526,7 +535,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 | Clave | Archivo dueño | Qué guarda y estructura |
 |---|---|---|
 | `gym-token` | `src/lib/token.js` | Token JWT (`access_token`) de la API real. Se borra en `logout()` o al recibir 401/403 (excepción documentada en §9.3). |
-| `gym-mock-db` | `src/services/mock/db.js` | Base de datos simulada compartida entre plataformas de personal (`{ version: 2, plans, socios, pases, congelamientos }`) con respaldo `memoryDb` en memoria. |
+| `gym-mock-db` | `src/services/mock/db.js` | Base de datos simulada compartida entre plataformas de personal (`{ version: 3, plans, socios, pases, congelamientos, cierres }`) con respaldo `memoryDb` en memoria. |
 | `gym-session` | `src/lib/session.js` | Sesión activa en **modo simulado (`USE_MOCK`)**: `{ id, firstName, lastName, email, role, gym }`. Se borra en `logout()` y al iniciar sesión con API real. |
 | `gym-billing` | `src/services/gym.js` | Mapa por `userId`: `{ [userId]: { membership: { planId, plan, endDate } \| null, payments: [{ id, date, planName, amountCents, couponCode?, discountCents?, method, status }], idempotency?: { [key]: { payment, membership } } } }`. |
 | `gym-profile` | `src/services/profile.js` | Mapa por `userId`: `{ [userId]: { firstName, lastName, phone } }`. |
@@ -610,7 +619,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 
 ### Módulos completados hasta hoy (`main`)
 - **Base y Autenticación:** diseño mobile-first con Tailwind v4, `Bienvenida`, `Login`, `ActivarCuenta`, `PanelProximamente`, `Recuperar`, `AuthContext` con restauración de sesión (`GET /auth/me`), cliente `apiRequest` (`USE_MOCK` en desarrollo sin `VITE_API_URL`) y guardias `RequireAuth` / `GuestOnly` / `RequireRole`.
-- **Plataformas de personal y Recepción partes 1 y 2 (Lecciones 12 y 13):** estructura lazy por rol (`src/areas/recepcion/*`), puerta única `request(moduleName, endpoint)` (`config.js`, `VITE_MOCK_MODULES`), API simulada con la forma del contrato (`services/mock/{db.js,router.js}` v2), adaptadores (`services/reception.js`), `MockDataNotice`, `SelectField`, `PageLoader`, `Dialog`, `usePlans`, `RecepcionInicio`, `Socios` (con renovar/congelar/anular membresías), `NuevoSocio` y `PasesDiarios`.
+- **Plataformas de personal y Recepción completa (Lecciones 12, 13 y 14):** estructura lazy por rol (`src/areas/recepcion/*`), puerta única `request(moduleName, endpoint)` (`config.js`, `VITE_MOCK_MODULES`), API simulada con la forma del contrato (`services/mock/{db.js,router.js}` v3), utilidades en céntimos (`lib/money.js`), adaptadores (`services/reception.js`), `MockDataNotice`, `SelectField`, `PageLoader`, `Dialog`, `usePlans`, `RecepcionInicio`, `Socios` (con renovar/congelar/anular membresías), `NuevoSocio`, `PasesDiarios` y `Caja` (resumen, cierre con `CloseCashDialog` e historial).
 - **Inicio y Notificaciones:** dashboard por secciones independientes (`MembershipSection`, `NextClassSection`, `RoutineSection`), esqueletos, pull-to-refresh táctil + botón manual y bandeja `/notificaciones`.
 - **Clases y Reservas:** selector de 7 días y filtro de disciplina en URL, `DetalleClase`, `MisReservas` (Próximas/Historial), `ReservationsContext`, lista de espera, límite semanal (3), cruce horario, bloqueo de clases iniciadas, cancelación con confirmación previa y manejo de carrera.
 - **Rutina e Historial:** plan semanal de 6 días + descanso (`?dia=`), racha semanal, series completadas, peso levantado (kg) con referencia previa, protección ante cambio de día sin guardar e historial (`/rutina/historial`).
