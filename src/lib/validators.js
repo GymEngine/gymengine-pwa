@@ -155,3 +155,11 @@ export function validateDayPass(values) {
   if (amountError) errors.amount = amountError
   return errors
 }
+
+export function validateCashClosing(values) {
+  const errors = {}
+  const amountError = validateAmount(values.countedCash)
+  if (amountError) errors.countedCash = 'Cuenta el efectivo e ingresa el total (0 si no hay)'
+  if (values.note.trim().length > 500) errors.note = 'Máximo 500 caracteres'
+  return errors
+}
