@@ -3,6 +3,7 @@ import { addDays, toISODate, todayISO } from '../../lib/dates'
 import { centsToText, toCents } from '../../lib/money'
 import { loadDb, passCode, saveDb, uuid } from './db'
 import { handleCoachRoute } from './coach'
+import { handleTrainingRoute } from './training'
 import { activeFreeze, currentMembership, invalid, ISO_DATE, isRealDate, NOT_HANDLED, normalize } from './helpers'
 
 // API falsa que vive en el navegador. Imita los endpoints reales (mismas rutas, mismos nombres de campos,
@@ -433,10 +434,10 @@ export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
   else if (route === 'POST /reception/caja/cierre') result = closeCash(body ?? {})
   else if (route === 'GET /reception/caja/cierres') result = listClosings(Number(url.searchParams.get('limite') ?? 10))
   else {
-    // Las rutas del Coach viven en su propio archivo
-    const coachResult = handleCoachRoute(route, url, body ?? {})
-    if (coachResult === NOT_HANDLED) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
-    result = coachResult
+    // Cada módulo simulado vive en su propio archivo: se le pregunta a uno tras otro
+    result = handleCoachRoute(route, url, body ?? {})
+    if (result === NOT_HANDLED) result = handleTrainingRoute(route, url, body ?? {})
+    if (result === NOT_HANDLED) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
   }
 
   // Como pasaría por la red: el cliente recibe una COPIA, no los objetos internos
