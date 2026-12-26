@@ -1,9 +1,10 @@
-import { CircleCheck, LoaderCircle, Search, X } from 'lucide-react'
+import { LoaderCircle, Search } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import ErrorState from '../../components/ErrorState'
 import MemberActionDialog from '../../components/members/MemberActionDialog'
 import MemberCard from '../../components/members/MemberCard'
+import Notice from '../../components/Notice'
 import StatCard from '../../components/StatCard'
 import { useRemoteData } from '../../hooks/useRemoteData'
 import { MEMBER_STATES, getMemberSummary, listOwnerMembers } from '../../services/owner'
@@ -128,15 +129,7 @@ function DuenoSocios() {
         />
       </div>
 
-      {notice && (
-        <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
-          <CircleCheck size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <p className="flex-1">{notice}</p>
-          <button type="button" onClick={() => setNotice('')} aria-label="Cerrar aviso" className="-m-2 flex size-10 items-center justify-center">
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <Notice message={notice} onClose={() => setNotice('')} />
 
       <div className="mt-5" aria-live="polite">
         {members.error && <ErrorState message={members.error} onRetry={members.reload} />}

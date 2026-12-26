@@ -81,7 +81,8 @@ export function validateRegister(values) {
   return errors
 }
 
-export function validateNewMember(values) {
+// Los datos de una persona (documento, nombres, correo y teléfono). Los comparten "nuevo socio" y "nuevo personal".
+function validatePerson(values) {
   const errors = {}
 
   const documentNumber = values.documentNumber.trim()
@@ -107,12 +108,26 @@ export function validateNewMember(values) {
   const phoneDigits = values.phone.replace(/[\s+-]/g, '')
   if (values.phone.trim() && !/^\d{7,15}$/.test(phoneDigits)) errors.phone = 'Escribe un teléfono válido'
 
+  return errors
+}
+
+export function validateNewMember(values) {
+  const errors = validatePerson(values)
+
   // El monto y el método solo importan si se está vendiendo un plan
   if (values.planId) {
     const amount = Number(values.amount.replace(',', '.'))
     if (values.amount.trim() === '' || Number.isNaN(amount) || amount < 0) errors.amount = 'Ingresa un monto válido'
   }
 
+  return errors
+}
+
+// Alta de personal: lo mismo que un socio, pero el correo es obligatorio (SUPOSICIÓN: es por donde se le avisa para activar su cuenta) y hay que elegir un rol
+export function validateStaff(values) {
+  const errors = validatePerson(values)
+  if (!values.email.trim()) errors.email = 'Ingresa su correo'
+  if (!['TRAINER', 'RECEPTIONIST'].includes(values.role)) errors.role = 'Elige un rol'
   return errors
 }
 

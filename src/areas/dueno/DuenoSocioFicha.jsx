@@ -1,9 +1,10 @@
-import { ArrowLeft, CircleCheck, LoaderCircle, X } from 'lucide-react'
+import { ArrowLeft, LoaderCircle } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import ErrorState from '../../components/ErrorState'
 import MemberActionButtons from '../../components/members/MemberActionButtons'
 import MemberActionDialog from '../../components/members/MemberActionDialog'
+import Notice from '../../components/Notice'
 import StatCard from '../../components/StatCard'
 import { useRemoteData } from '../../hooks/useRemoteData'
 import { daysUntil, formatDate, todayISO } from '../../lib/dates'
@@ -103,15 +104,7 @@ function DuenoSocioFicha() {
         <MemberActionButtons member={member} onAction={(type) => setAction({ type, member })} />
       </div>
 
-      {notice && (
-        <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
-          <CircleCheck size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <p className="flex-1">{notice}</p>
-          <button type="button" onClick={() => setNotice('')} aria-label="Cerrar aviso" className="-m-2 flex size-10 items-center justify-center">
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <Notice message={notice} onClose={() => setNotice('')} />
 
       <section aria-label="Resumen del socio" className="mt-5 grid grid-cols-2 gap-3 lg:grid-cols-3">
         <StatCard label="Socio desde" value={dateOrDash(member.registeredAt)} />
