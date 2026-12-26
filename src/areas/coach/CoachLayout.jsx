@@ -1,4 +1,4 @@
-import { CalendarCheck, LogOut, Users } from 'lucide-react'
+import { CalendarCheck, ClipboardList, Dumbbell, LogOut, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import MockDataNotice from '../../components/MockDataNotice'
 import { useAuth } from '../../hooks/useAuth'
@@ -6,6 +6,8 @@ import { useAuth } from '../../hooks/useAuth'
 const NAV_ITEMS = [
   { to: '/coach', label: 'Hoy', icon: CalendarCheck, end: true },
   { to: '/coach/socios', label: 'Mis socios', icon: Users, end: false },
+  { to: '/coach/ejercicios', label: 'Ejercicios', icon: Dumbbell, end: false },
+  { to: '/coach/rutinas', label: 'Rutinas', icon: ClipboardList, end: false },
 ]
 
 // Pensado para celular y tablet: barra superior + menú inferior en cualquier tamaño de pantalla
@@ -34,12 +36,12 @@ function CoachLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-3xl px-4 py-6 pb-28">
-        <MockDataNotice moduleName="coach" />
+        <MockDataNotice moduleName={['coach', 'training']} />
         <Outlet />
       </main>
 
       <nav aria-label="Coach" className="fixed inset-x-0 bottom-0 z-10 bg-white ring-1 ring-brand-100">
-        <div className="mx-auto grid max-w-3xl grid-cols-2 pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto grid max-w-3xl grid-cols-4 pb-[env(safe-area-inset-bottom)]">
           {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
             <NavLink
               key={to}

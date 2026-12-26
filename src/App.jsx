@@ -61,6 +61,10 @@ const CoachLayout = lazy(() => import('./areas/coach/CoachLayout'))
 const CoachHoy = lazy(() => import('./areas/coach/CoachHoy'))
 const CoachSocios = lazy(() => import('./areas/coach/CoachSocios'))
 const CoachSocioFicha = lazy(() => import('./areas/coach/CoachSocioFicha'))
+const Ejercicios = lazy(() => import('./areas/coach/Ejercicios'))
+const Rutinas = lazy(() => import('./areas/coach/Rutinas'))
+const RutinaNueva = lazy(() => import('./areas/coach/RutinaNueva'))
+const RutinaDetalle = lazy(() => import('./areas/coach/RutinaDetalle'))
 
 function App() {
   return (
@@ -101,6 +105,10 @@ function App() {
                 <Route index element={<CoachHoy />} />
                 <Route path="socios" element={<CoachSocios />} />
                 <Route path="socios/:memberId" element={<CoachSocioFicha />} />
+                <Route path="ejercicios" element={<Ejercicios />} />
+                <Route path="rutinas" element={<Rutinas />} />
+                <Route path="rutinas/nueva" element={<RutinaNueva />} />
+                <Route path="rutinas/:routineId" element={<RutinaDetalle />} />
               </Route>
             </Route>
 

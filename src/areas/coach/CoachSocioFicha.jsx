@@ -8,6 +8,7 @@ import { membershipStatus } from '../../lib/membership'
 import { validateCoachNote } from '../../lib/validators'
 import { addCoachNote, getCoachMember } from '../../services/coach'
 import { describeVisit, formatChange, formatNoteDate } from './format'
+import MemberRoutines from './MemberRoutines'
 
 function Section({ title, children }) {
   return (
@@ -220,6 +221,10 @@ function CoachSocioFicha() {
                 </ul>
               </>
             )}
+          </Section>
+
+          <Section title="Rutina">
+            <MemberRoutines member={member} />
           </Section>
 
           <Section title="Notas del coach">
