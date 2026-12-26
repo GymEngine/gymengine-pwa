@@ -1,25 +1,14 @@
 import { Banknote, CircleCheck, LoaderCircle, Lock, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import CashClosingList from '../../components/CashClosingList'
 import ErrorState from '../../components/ErrorState'
+import StatCard from '../../components/StatCard'
 import { formatDate } from '../../lib/dates'
+import { plural } from '../../lib/text'
 import { getCashSummary, listCashClosings } from '../../services/reception'
 import CloseCashDialog from './CloseCashDialog'
 import { paymentMethodLabel } from './constants'
 import { describeDifference, formatMoney } from './format'
-
-function StatCard({ label, value, hint, featured = false }) {
-  return (
-    <div className={`rounded-3xl bg-white p-5 ring-1 ring-brand-100 ${featured ? 'col-span-2 lg:col-span-1' : ''}`}>
-      <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className={`mt-1 font-extrabold ${featured ? 'text-3xl' : 'text-2xl'}`}>{value}</p>
-      {hint && <p className="mt-1 text-xs text-slate-500">{hint}</p>}
-    </div>
-  )
-}
-
-function plural(count, singular, pluralText) {
-  return `${count} ${count === 1 ? singular : pluralText}`
-}
 
 function Caja() {
   const [isClosing, setIsClosing] = useState(false)
@@ -160,24 +149,9 @@ function Caja() {
             {previousClosings.length === 0 ? (
               <p className="mt-3 text-sm text-slate-500">Todavía no hay cierres anteriores.</p>
             ) : (
-              <ul className="mt-3 space-y-2">
-                {previousClosings.map((closing) => {
-                  const difference = describeDifference(closing.difference)
-                  return (
-                    <li key={closing.id} className="rounded-2xl bg-white p-4 ring-1 ring-brand-100">
-                      <div className="flex items-center justify-between gap-3">
-                        <p className="font-bold">{formatDate(closing.date)}</p>
-                        <span className={`rounded-full px-3 py-1 text-xs font-bold ${difference.className}`}>{difference.label}</span>
-                      </div>
-                      <p className="mt-1 text-sm text-slate-600">
-                        Esperado {formatMoney(closing.expectedCash)} · Contado {formatMoney(closing.countedCash)} · Digital{' '}
-                        {formatMoney(closing.digitalTotal)}
-                      </p>
-                      {closing.note && <p className="mt-1 text-sm text-slate-500">“{closing.note}”</p>}
-                    </li>
-                  )
-                })}
-              </ul>
+              <div className="mt-3">
+                <CashClosingList closings={previousClosings} />
+              </div>
             )}
           </section>
         </div>

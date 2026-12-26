@@ -6,15 +6,5 @@ export const DOCUMENT_TYPE_OPTIONS = [
   { value: 'OTRO', label: 'Otro documento' },
 ]
 
-export const PAYMENT_METHOD_OPTIONS = [
-  { value: 'EFECTIVO', label: 'Efectivo' },
-  { value: 'YAPE', label: 'Yape' },
-  { value: 'PLIN', label: 'Plin' },
-  { value: 'TRANSFERENCIA', label: 'Transferencia' },
-  { value: 'TARJETA', label: 'Tarjeta' },
-  { value: 'OTRO', label: 'Otro' },
-]
-
-export function paymentMethodLabel(value) {
-  return PAYMENT_METHOD_OPTIONS.find((option) => option.value === value)?.label ?? value
-}
+// Los métodos de pago los usan Recepción y el Dueño: viven en lib/ y se vuelven a exportar aquí
+export { PAYMENT_METHOD_OPTIONS, paymentMethodLabel } from '../../lib/payments'
