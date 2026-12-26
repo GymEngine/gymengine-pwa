@@ -2,8 +2,10 @@ import { Info, RotateCcw } from 'lucide-react'
 import { isMocked } from '../services/config'
 
 // Aviso visible cuando una sección usa datos de ejemplo. Evita confundir datos de mentira con reales.
+// moduleName puede ser un nombre o una lista: el aviso sale si ALGUNO de esos módulos es simulado
 function MockDataNotice({ moduleName }) {
-  if (!isMocked(moduleName)) return null
+  const names = [moduleName].flat()
+  if (!names.some(isMocked)) return null
 
   async function handleReset() {
     if (!window.confirm('Se borrarán los cambios hechos y volverán los datos de ejemplo. ¿Continuar?')) return
