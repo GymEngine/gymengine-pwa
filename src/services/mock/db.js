@@ -4,7 +4,7 @@ import { centsToText, toCents } from '../../lib/money'
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 7 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas · 6: historial de pagos · 7: fecha de registro del socio
+const DB_VERSION = 8 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas · 6: historial de pagos · 7: fecha de registro del socio · 8: personal
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -270,7 +270,31 @@ function seed() {
     closing(2, '120.00', '115.00', '89.00', 'Faltaron 5 soles de vuelto'),
   ]
 
-  return { version: DB_VERSION, plans, socios, pases, congelamientos: [], cierres, asistencias: attendance, notas_coach, grupos_musculares, equipamiento, ejercicios, rutinas }
+  // ---- Personal del gimnasio (lección 19): coaches y recepcionistas ----
+  // activo: tiene acceso · activada: la persona ya creó su contraseña (si no, está "pendiente"). Carlos usa el COACH_ID: sus socios son los del Coach de ejemplo.
+  const plain = (text) => text.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase() // sin tildes: "Lucía" -> "lucia"
+  const staffPerson = (id, nombres, apellidos, numero_documento, rol, activo, activada, offset) => ({
+    id,
+    tipo_documento: 'DNI',
+    numero_documento,
+    nombres,
+    apellidos,
+    email: `${plain(nombres)}.${plain(apellidos.split(' ')[0])}@example.com`,
+    telefono: null,
+    rol,
+    activo,
+    activada,
+    created_at: new Date(`${addDays(todayISO(), offset)}T09:00:00`).toISOString(),
+  })
+  const personal = [
+    staffPerson(COACH_ID, 'Carlos', 'Medina Cruz', '40123456', 'TRAINER', true, true, -200),
+    staffPerson(uuid(), 'Lucía', 'Vargas Ríos', '40234567', 'TRAINER', true, true, -120),
+    staffPerson(uuid(), 'Rosa', 'Quispe León', '40345678', 'RECEPTIONIST', true, true, -200),
+    staffPerson(uuid(), 'Mario', 'Poma Díaz', '40456789', 'RECEPTIONIST', true, false, -2),
+    staffPerson(uuid(), 'Pedro', 'Ríos Soto', '40567890', 'TRAINER', false, true, -300),
+  ]
+
+  return { version: DB_VERSION, plans, socios, personal, pases, congelamientos: [], cierres, asistencias: attendance, notas_coach, grupos_musculares, equipamiento, ejercicios, rutinas }
 }
 
 export function loadDb() {
