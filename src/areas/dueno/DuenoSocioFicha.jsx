@@ -91,6 +91,8 @@ function DuenoSocioFicha() {
         <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${status.className}`}>{status.label}</span>
       </div>
 
+      <p className="mt-1 text-sm text-slate-500">{member.coachName ? `Coach: ${member.coachName}` : 'Sin coach asignado'}</p>
+
       {member.expiresAt && (
         <p className="mt-2 text-sm text-slate-600">
           {member.planName && <strong>{member.planName} · </strong>}
