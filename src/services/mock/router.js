@@ -3,6 +3,7 @@ import { addDays, todayISO } from '../../lib/dates'
 import { centsToText, toCents } from '../../lib/money'
 import { loadDb, passCode, saveDb, uuid } from './db'
 import { handleCoachRoute } from './coach'
+import { handleOwnerRoute } from './owner'
 import { handleTrainingRoute } from './training'
 import { activeFreeze, currentMembership, invalid, ISO_DATE, isRealDate, NOT_HANDLED, normalize } from './helpers'
 import { paymentsOf } from './payments'
@@ -424,6 +425,7 @@ export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
     // Cada módulo simulado vive en su propio archivo: se le pregunta a uno tras otro
     result = handleCoachRoute(route, url, body ?? {})
     if (result === NOT_HANDLED) result = handleTrainingRoute(route, url, body ?? {})
+    if (result === NOT_HANDLED) result = handleOwnerRoute(route, url)
     if (result === NOT_HANDLED) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
   }
 
