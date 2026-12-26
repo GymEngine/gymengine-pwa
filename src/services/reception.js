@@ -14,7 +14,8 @@ function toPlan(plan) {
   }
 }
 
-function toMember(item) {
+// Lo usa también el Dueño (su lista de socios tiene los mismos campos que la búsqueda de Recepción)
+export function toMember(item) {
   return {
     id: item.id,
     firstName: item.nombres,
