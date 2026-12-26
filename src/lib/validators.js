@@ -1,3 +1,4 @@
+import { daysBetween, toISODate } from './dates'
 import { validateNewPassword } from './security'
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -238,5 +239,20 @@ export function validateAssignment(values) {
   const errors = {}
   if (!values.choiceId) errors.choiceId = 'Elige una opción'
   if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startsAt)) errors.startsAt = 'Elige la fecha de inicio'
+  return errors
+}
+
+// Rango de fechas de ingresos (Dueño). Máximo 92 días, igual que la API simulada.
+export function validateIncomeRange(values, maxDays = 92) {
+  const errors = {}
+  // Fecha que existe de verdad: "2026-02-31" tiene buena forma pero JavaScript la corre a marzo, y la comparación lo delata
+  const valid = (text) => /^\d{4}-\d{2}-\d{2}$/.test(text) && toISODate(new Date(`${text}T12:00:00`)) === text
+
+  if (!valid(values.from)) errors.from = 'Elige la fecha inicial'
+  if (!valid(values.to)) errors.to = 'Elige la fecha final'
+  if (!errors.from && !errors.to) {
+    if (values.to < values.from) errors.to = 'La fecha final no puede ser anterior a la inicial'
+    else if (daysBetween(values.from, values.to) + 1 > maxDays) errors.to = `El rango máximo es de ${maxDays} días`
+  }
   return errors
 }
