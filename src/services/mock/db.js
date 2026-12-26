@@ -4,7 +4,7 @@ import { centsToText, toCents } from '../../lib/money'
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 4 // 2: pases y congelamientos · 3: fecha de pago y cierres de caja · 4: datos del Coach
+const DB_VERSION = 5 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -32,6 +32,7 @@ function membership(userId, plan, startOffsetDays, method = 'YAPE') {
 
 // Identificador del coach de ejemplo: en la API real, el coach sale del token de quien inició sesión
 export const COACH_ID = 'demo-coach'
+export const GYM_ID = 'demo-gym'
 
 // Código del pase: PD-20261222-001
 export function passCode(dateISO, number) {
@@ -116,6 +117,95 @@ function seed() {
     },
   ]
 
+  const grupos_musculares = ['Pecho', 'Espalda', 'Piernas', 'Hombros', 'Brazos', 'Core'].map((nombre, index) => ({ id: index + 1, nombre }))
+  const equipamiento = ['Barra', 'Mancuernas', 'Máquina', 'Peso corporal', 'Polea'].map((nombre, index) => ({ id: index + 1, nombre }))
+  const groupId = (name) => grupos_musculares.find((group) => group.nombre === name).id
+  const equipmentId = (name) => equipamiento.find((item) => item.nombre === name).id
+
+  // [nombre, grupo, equipo, nota técnica, alcance] — GLOBAL = catálogo general; GIMNASIO = creado por este gimnasio
+  const exerciseRows = [
+    ['Press de banca', 'Pecho', 'Barra', 'Escápulas juntas y pies firmes en el piso.', 'GLOBAL'],
+    ['Press inclinado con mancuernas', 'Pecho', 'Mancuernas', null, 'GLOBAL'],
+    ['Aperturas en polea', 'Pecho', 'Polea', null, 'GLOBAL'],
+    ['Remo con barra', 'Espalda', 'Barra', 'Espalda recta; sube la barra hacia el abdomen.', 'GLOBAL'],
+    ['Jalón al pecho', 'Espalda', 'Polea', null, 'GLOBAL'],
+    ['Dominadas', 'Espalda', 'Peso corporal', null, 'GLOBAL'],
+    ['Sentadilla', 'Piernas', 'Barra', 'Rodillas alineadas con la punta de los pies.', 'GLOBAL'],
+    ['Prensa de piernas', 'Piernas', 'Máquina', null, 'GLOBAL'],
+    ['Peso muerto rumano', 'Piernas', 'Barra', null, 'GLOBAL'],
+    ['Zancadas', 'Piernas', 'Mancuernas', null, 'GLOBAL'],
+    ['Press militar', 'Hombros', 'Barra', null, 'GLOBAL'],
+    ['Elevaciones laterales', 'Hombros', 'Mancuernas', null, 'GLOBAL'],
+    ['Curl de bíceps', 'Brazos', 'Mancuernas', null, 'GLOBAL'],
+    ['Extensión de tríceps en polea', 'Brazos', 'Polea', null, 'GLOBAL'],
+    ['Plancha', 'Core', 'Peso corporal', null, 'GLOBAL'],
+    ['Remo en máquina azul', 'Espalda', 'Máquina', 'La máquina azul del fondo, la de agarre neutro.', 'GIMNASIO'],
+    ['Hip thrust', 'Piernas', 'Barra', null, 'GIMNASIO'],
+  ]
+  const ejercicios = exerciseRows.map(([nombre, group, equipment, nota, alcance], index) => ({
+    id: index + 1,
+    alcance,
+    gimnasio_id: alcance === 'GIMNASIO' ? GYM_ID : null,
+    creado_por_id: alcance === 'GIMNASIO' ? COACH_ID : null,
+    nombre,
+    grupo_muscular_id: groupId(group),
+    equipamiento_id: equipmentId(equipment),
+    video_url: null,
+    video_plataforma: null,
+    nota_tecnica: nota,
+    activo: true,
+  }))
+  const exerciseIdOf = (name) => ejercicios.find((item) => item.nombre === name).id
+
+  // día: [nombre, día de la semana (1 = lunes) o null, ejercicios [[nombre, series, reps, descanso, nota]]]
+  const makeRoutine = (nombre, memberId, isTemplate, startOffset, days, createdOffset) => {
+    const start = memberId ? addDays(todayISO(), startOffset) : null
+    return {
+      id: uuid(),
+      gimnasio_id: GYM_ID,
+      usuario_id: memberId,
+      creado_por_id: COACH_ID,
+      es_plantilla: isTemplate,
+      nombre,
+      fecha_inicio: start,
+      fecha_fin: start ? addDays(start, 60) : null,
+      activa: true,
+      created_at: new Date(`${addDays(todayISO(), createdOffset)}T10:00:00`).toISOString(),
+      dias: days.map(([dayName, weekday, rows], dayIndex) => ({
+        id: uuid(),
+        nombre: dayName,
+        orden: dayIndex + 1,
+        dia_semana: weekday,
+        ejercicios: rows.map(([exercise, series, reps, rest, note], rowIndex) => ({
+          id: uuid(),
+          ejercicio_id: exerciseIdOf(exercise),
+          orden: rowIndex + 1,
+          series_esperadas: series,
+          reps_esperadas: reps,
+          descanso_seg: rest,
+          nota_personal: note ?? null,
+        })),
+      })),
+    }
+  }
+
+  const camila = socios.find((candidate) => candidate.numero_documento === '70123456')
+  const rutinas = [
+    makeRoutine('Full body principiante', null, true, 0, [
+      ['Día A', 1, [['Sentadilla', 3, '8-10', 90], ['Press de banca', 3, '8-10', 90], ['Remo con barra', 3, '8-10', 90], ['Plancha', 3, '30-45 s', 60]]],
+      ['Día B', 3, [['Prensa de piernas', 3, '10-12', 90], ['Press militar', 3, '8-10', 90], ['Jalón al pecho', 3, '10-12', 90], ['Curl de bíceps', 2, '12', 60]]],
+      ['Día C', 5, [['Peso muerto rumano', 3, '8-10', 120], ['Press inclinado con mancuernas', 3, '10', 90], ['Remo en máquina azul', 3, '10-12', 90], ['Extensión de tríceps en polea', 2, '12', 60]]],
+    ], -30),
+    makeRoutine('Torso / Pierna', null, true, 0, [
+      ['Torso', 1, [['Press de banca', 4, '6-8', 120], ['Remo con barra', 4, '6-8', 120], ['Press militar', 3, '8-10', 90], ['Elevaciones laterales', 3, '12-15', 60]]],
+      ['Pierna', 3, [['Sentadilla', 4, '6-8', 120], ['Peso muerto rumano', 3, '8-10', 120], ['Zancadas', 3, '10', 90], ['Plancha', 3, '45 s', 60]]],
+    ], -20),
+    makeRoutine('Tonificación de Camila', camila.id, false, -10, [
+      ['Piernas y glúteos', 2, [['Hip thrust', 4, '10-12', 90, 'Pausa de 1 segundo arriba.'], ['Zancadas', 3, '10', 90], ['Prensa de piernas', 3, '12', 90]]],
+      ['Torso', 4, [['Jalón al pecho', 3, '12', 75], ['Press inclinado con mancuernas', 3, '10-12', 90], ['Elevaciones laterales', 3, '15', 60]]],
+    ], -10),
+  ]
+
   const today = todayISO()
   const pases = [
     { id: 1, codigo: passCode(today, 1), nombre_visitante: 'Marcos Vidal', monto_pagado: '15.00', moneda: 'PEN', metodo_pago: 'EFECTIVO', estado: 'ACTIVO', fecha: today, created_at: new Date().toISOString() },
@@ -141,7 +231,7 @@ function seed() {
     closing(2, '120.00', '115.00', '89.00', 'Faltaron 5 soles de vuelto'),
   ]
 
-  return { version: DB_VERSION, plans, socios, pases, congelamientos: [], cierres, asistencias: attendance, notas_coach }
+  return { version: DB_VERSION, plans, socios, pases, congelamientos: [], cierres, asistencias: attendance, notas_coach, grupos_musculares, equipamiento, ejercicios, rutinas }
 }
 
 export function loadDb() {
