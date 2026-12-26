@@ -4,7 +4,7 @@ import { centsToText, toCents } from '../../lib/money'
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 3 // 2: pases diarios y congelamientos · 3: fecha real de pago y cierres de caja
+const DB_VERSION = 4 // 2: pases y congelamientos · 3: fecha de pago y cierres de caja · 4: datos del Coach
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -29,6 +29,9 @@ function membership(userId, plan, startOffsetDays, method = 'YAPE') {
     created_at: new Date(`${start}T12:00:00`).toISOString(),
   }
 }
+
+// Identificador del coach de ejemplo: en la API real, el coach sale del token de quien inició sesión
+export const COACH_ID = 'demo-coach'
 
 // Código del pase: PD-20261222-001
 export function passCode(dateISO, number) {
@@ -67,8 +70,51 @@ function seed() {
       telefono,
       estado: 'ACTIVO',
       membresias: plan ? [membership(id, plan, offset)] : [],
+      // Datos del Coach: por defecto el socio no tiene entrenador, objetivo ni medidas
+      entrenador_id: null,
+      objetivo: null,
+      medidas: [],
     }
   })
+
+  // ---- Área del Coach: quiénes son sus socios, qué medidas tienen, cuándo vinieron y sus notas ----
+  // [documento, objetivo, medidas [[días atrás, peso kg, cintura cm]], visitas [[días atrás, hora]]]
+  const coachData = [
+    ['70123456', 'Tonificar', [[-60, 68.5, 78], [-30, 67.2, 76.5], [-3, 66.4, 75]], [[0, '07:10'], [1, '07:05'], [3, '07:15'], [5, '07:00']]],
+    ['70234567', 'Bajar de peso', [[-45, 82, 94], [-10, 80.5, 92]], [[1, '18:20'], [2, '18:10'], [5, '18:30']]],
+    ['70345678', 'Volver a entrenar', [], [[9, '17:45']]],
+    ['70456789', 'Ganar masa muscular', [[-40, 90.1, 99], [-5, 88.7, 97.5]], [[0, '08:30'], [1, '08:40'], [3, '08:20']]],
+    ['70789012', 'Mejorar resistencia', [[-20, 60.2, 71]], [[2, '19:00']]],
+  ]
+  const attendance = []
+  let attendanceId = 0
+  const addVisit = (userId, daysAgo, time) => {
+    attendanceId += 1
+    attendance.push({ id: attendanceId, usuario_id: userId, fecha: addDays(todayISO(), -daysAgo), hora: time })
+  }
+  for (const [document, goal, measures, visits] of coachData) {
+    const socio = socios.find((candidate) => candidate.numero_documento === document)
+    socio.entrenador_id = COACH_ID
+    socio.objetivo = goal
+    socio.medidas = measures.map(([daysAgo, weight, waist]) => ({
+      fecha: addDays(todayISO(), daysAgo),
+      peso_kg: weight,
+      cintura_cm: waist,
+    }))
+    for (const [daysAgo, time] of visits) addVisit(socio.id, daysAgo, time)
+  }
+  // Jorge (no es socio de este coach) también vino hoy: la asistencia del día incluye a todos
+  addVisit(socios.find((candidate) => candidate.numero_documento === '70678901').id, 0, '09:05')
+
+  const luis = socios.find((candidate) => candidate.numero_documento === '70234567')
+  const notas_coach = [
+    {
+      id: uuid(),
+      usuario_id: luis.id,
+      texto: 'Molestia leve en la rodilla izquierda: evitar sentadilla profunda por ahora.',
+      created_at: new Date(`${addDays(todayISO(), -7)}T18:40:00`).toISOString(),
+    },
+  ]
 
   const today = todayISO()
   const pases = [
@@ -95,7 +141,7 @@ function seed() {
     closing(2, '120.00', '115.00', '89.00', 'Faltaron 5 soles de vuelto'),
   ]
 
-  return { version: DB_VERSION, plans, socios, pases, congelamientos: [], cierres }
+  return { version: DB_VERSION, plans, socios, pases, congelamientos: [], cierres, asistencias: attendance, notas_coach }
 }
 
 export function loadDb() {

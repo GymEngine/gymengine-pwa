@@ -57,6 +57,10 @@ const Socios = lazy(() => import('./areas/recepcion/Socios'))
 const NuevoSocio = lazy(() => import('./areas/recepcion/NuevoSocio'))
 const PasesDiarios = lazy(() => import('./areas/recepcion/PasesDiarios'))
 const Caja = lazy(() => import('./areas/recepcion/Caja'))
+const CoachLayout = lazy(() => import('./areas/coach/CoachLayout'))
+const CoachHoy = lazy(() => import('./areas/coach/CoachHoy'))
+const CoachSocios = lazy(() => import('./areas/coach/CoachSocios'))
+const CoachSocioFicha = lazy(() => import('./areas/coach/CoachSocioFicha'))
 
 function App() {
   return (
@@ -88,6 +92,15 @@ function App() {
                 <Route path="socios/nuevo" element={<NuevoSocio />} />
                 <Route path="pases" element={<PasesDiarios />} />
                 <Route path="caja" element={<Caja />} />
+              </Route>
+            </Route>
+
+            {/* Coach (y el dueño, que puede ver todo) */}
+            <Route element={<RequireRole allow={rolesForArea('/coach')} />}>
+              <Route path="/coach" element={<CoachLayout />}>
+                <Route index element={<CoachHoy />} />
+                <Route path="socios" element={<CoachSocios />} />
+                <Route path="socios/:memberId" element={<CoachSocioFicha />} />
               </Route>
             </Route>
 

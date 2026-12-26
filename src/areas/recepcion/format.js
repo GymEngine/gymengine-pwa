@@ -1,35 +1,12 @@
-import { daysUntil } from '../../lib/dates'
 import { toCents } from '../../lib/money'
+
+// El estado de membresía lo usan Recepción y el Coach: vive en lib/ y se vuelve a exportar aquí
+export { membershipStatus } from '../../lib/membership'
 
 const moneyFormatter = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
 
 export function formatMoney(amount) {
   return moneyFormatter.format(amount)
-}
-
-const EXPIRING_SOON_DAYS = 7
-
-// Estado de membresía de un socio para mostrar en pantalla
-export function membershipStatus(member) {
-  if (!member.expiresAt) {
-    return { key: 'NONE', label: 'Sin membresía', className: 'bg-slate-100 text-slate-700' }
-  }
-
-  if (member.frozenUntil) {
-    return { key: 'FROZEN', label: 'Congelada', className: 'bg-sky-100 text-sky-800' }
-  }
-
-  if (!member.isActive) {
-    return { key: 'EXPIRED', label: 'Vencida', className: 'bg-red-100 text-red-800' }
-  }
-
-  const left = daysUntil(member.expiresAt)
-  if (left <= EXPIRING_SOON_DAYS) {
-    const label = left <= 0 ? 'Vence hoy' : left === 1 ? 'Vence mañana' : `Vence en ${left} días`
-    return { key: 'EXPIRING', label, className: 'bg-amber-100 text-amber-900' }
-  }
-
-  return { key: 'ACTIVE', label: 'Vigente', className: 'bg-emerald-100 text-emerald-800' }
 }
 
 // Diferencia de caja = efectivo contado - efectivo esperado. Se compara en céntimos para evitar errores de decimales.
