@@ -163,3 +163,10 @@ export function validateCashClosing(values) {
   if (values.note.trim().length > 500) errors.note = 'Máximo 500 caracteres'
   return errors
 }
+
+export function validateCoachNote(values) {
+  const text = values.text.trim()
+  if (text.length < 3) return { text: 'Escribe la nota (mínimo 3 letras)' }
+  if (text.length > 500) return { text: 'Máximo 500 caracteres' }
+  return {}
+}

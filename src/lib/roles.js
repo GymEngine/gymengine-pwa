@@ -21,11 +21,15 @@ export function roleLabel(role) {
 export function homeForRole(role) {
   if (role === ROLES.MEMBER) return '/inicio'
   if (role === ROLES.RECEPTIONIST) return '/recepcion'
+  if (role === ROLES.TRAINER) return '/coach'
   return '/panel'
 }
 
 // Áreas de trabajo del personal y qué roles pueden entrar. Cada área nueva se agrega aquí y en App.jsx.
-const AREAS = [{ path: '/recepcion', label: 'Recepción', roles: [ROLES.RECEPTIONIST, ROLES.OWNER] }]
+const AREAS = [
+  { path: '/recepcion', label: 'Recepción', roles: [ROLES.RECEPTIONIST, ROLES.OWNER] },
+  { path: '/coach', label: 'Coach', roles: [ROLES.TRAINER, ROLES.OWNER] },
+]
 
 export function areasForRole(role) {
   return AREAS.filter((area) => area.roles.includes(role))
