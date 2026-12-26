@@ -53,7 +53,7 @@ export async function getIncome({ from, to }) {
 export const MEMBER_STATES = ['VIGENTE', 'POR_VENCER', 'VENCIDA', 'SIN_MEMBRESIA']
 
 function toOwnerMember(item) {
-  return { ...toMember(item), registeredAt: item.fecha_registro }
+  return { ...toMember(item), registeredAt: item.fecha_registro, coachId: item.entrenador_id ?? null, coachName: item.entrenador_nombre ?? null }
 }
 
 function toMemberSummary(data) {
@@ -149,4 +149,69 @@ export async function updatePlan({ id, price, active }) {
   if (active !== undefined) body.activo = active
   const data = await request(OWNER_MODULE, `/owner/planes/${encodeURIComponent(id)}`, { method: 'PATCH', body })
   return toOwnerPlan(data)
+}
+
+// ---------- Personal (lección 19) ----------
+
+// Roles del personal que se pueden dar de alta (los mismos textos de roles.js; el Dueño no se da de alta aquí)
+export const STAFF_ROLES = ['TRAINER', 'RECEPTIONIST']
+
+function toStaff(item) {
+  return {
+    id: item.id,
+    firstName: item.nombres,
+    lastName: item.apellidos,
+    fullName: `${item.nombres} ${item.apellidos}`,
+    documentType: item.tipo_documento,
+    documentNumber: item.numero_documento,
+    email: item.email,
+    phone: item.telefono,
+    role: item.rol,
+    status: item.estado, // 'ACTIVO' | 'PENDIENTE' (aún no activó su cuenta) | 'INACTIVO' (sin acceso)
+    assignedMembers: item.socios_asignados, // solo coaches; null para los demás
+  }
+}
+
+export async function listStaff() {
+  const items = await request(OWNER_MODULE, '/owner/personal')
+  return items.map(toStaff)
+}
+
+export async function getStaffDetail(staffId) {
+  const data = await request(OWNER_MODULE, `/owner/personal/${encodeURIComponent(staffId)}`)
+  return { staff: toStaff(data.persona), members: data.socios.map(toOwnerMember) }
+}
+
+// El alta NO lleva contraseña: la persona la crea ella misma al activar su cuenta
+export async function createStaff({ documentType, documentNumber, firstName, lastName, email, phone, role }) {
+  const data = await request(OWNER_MODULE, '/owner/personal', {
+    method: 'POST',
+    body: {
+      tipo_documento: documentType,
+      numero_documento: documentNumber.trim(),
+      nombres: firstName.trim(),
+      apellidos: lastName.trim(),
+      email: email.trim().toLowerCase(),
+      telefono: phone.trim() ? phone.trim() : null,
+      rol: role,
+    },
+  })
+  return toStaff(data)
+}
+
+// Solo se manda lo que cambia: { role } y/o { active }
+export async function updateStaff({ id, role, active }) {
+  const body = {}
+  if (role !== undefined) body.rol = role
+  if (active !== undefined) body.activo = active
+  const data = await request(OWNER_MODULE, `/owner/personal/${encodeURIComponent(id)}`, { method: 'PATCH', body })
+  return toStaff(data)
+}
+
+export async function assignMember({ staffId, memberId }) {
+  await request(OWNER_MODULE, `/owner/personal/${encodeURIComponent(staffId)}/socios`, { method: 'POST', body: { socio_id: memberId } })
+}
+
+export async function unassignMember({ staffId, memberId }) {
+  await request(OWNER_MODULE, `/owner/personal/${encodeURIComponent(staffId)}/socios/${encodeURIComponent(memberId)}`, { method: 'DELETE' })
 }

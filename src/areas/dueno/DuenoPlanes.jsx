@@ -1,6 +1,7 @@
-import { CircleCheck, LoaderCircle, Plus, X } from 'lucide-react'
+import { LoaderCircle, Plus } from 'lucide-react'
 import { useState } from 'react'
 import ErrorState from '../../components/ErrorState'
+import Notice from '../../components/Notice'
 import { useRemoteData } from '../../hooks/useRemoteData'
 import { formatMoney } from '../../lib/money'
 import { plural } from '../../lib/text'
@@ -76,15 +77,7 @@ function DuenoPlanes() {
       </div>
       <p className="mt-1 text-slate-500">Los planes inactivos no se ofrecen en Recepción.</p>
 
-      {notice && (
-        <div role="status" className="mt-4 flex items-start gap-3 rounded-2xl bg-emerald-50 p-3 text-sm text-emerald-900 ring-1 ring-emerald-200">
-          <CircleCheck size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
-          <p className="flex-1">{notice}</p>
-          <button type="button" onClick={() => setNotice('')} aria-label="Cerrar aviso" className="-m-2 flex size-10 items-center justify-center">
-            <X size={16} aria-hidden="true" />
-          </button>
-        </div>
-      )}
+      <Notice message={notice} onClose={() => setNotice('')} />
 
       <div className="mt-5" aria-live="polite">
         {plans.error && <ErrorState message={plans.error} onRetry={plans.reload} />}
