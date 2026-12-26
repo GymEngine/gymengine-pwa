@@ -1,82 +1,12 @@
-import { CircleCheck, LoaderCircle, Mail, Phone, RefreshCw, Search, Snowflake, UserPlus, X } from 'lucide-react'
+import { CircleCheck, LoaderCircle, Search, UserPlus, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import ErrorState from '../../components/ErrorState'
-import { daysUntil, formatDate } from '../../lib/dates'
+import MemberActionDialog from '../../components/members/MemberActionDialog'
+import MemberCard from '../../components/members/MemberCard'
 import { searchMembers } from '../../services/reception'
-import CancelDialog from './CancelDialog'
-import FreezeDialog from './FreezeDialog'
-import RenewDialog from './RenewDialog'
-import { membershipStatus } from './format'
 
 const SEARCH_DELAY_MS = 300
-
-const ACTION_DIALOGS = { renew: RenewDialog, freeze: FreezeDialog, cancel: CancelDialog }
-
-function ActionButton({ icon: Icon, label, onClick, tone = 'brand' }) {
-  const colors = tone === 'danger' ? 'text-red-700 ring-red-200' : 'text-brand-700 ring-brand-100'
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex min-h-10 items-center gap-1.5 rounded-full bg-white px-4 text-sm font-bold ring-1 transition active:scale-95 ${colors}`}
-    >
-      <Icon size={16} aria-hidden="true" />
-      {label}
-    </button>
-  )
-}
-
-function MemberCard({ member, onAction }) {
-  const status = membershipStatus(member)
-  // Anular y congelar necesitan el id de la membresía; si la API no lo manda, no se ofrecen
-  const canFreeze = member.membershipId && member.isActive && !member.frozenUntil
-  const canCancel = Boolean(member.membershipId)
-
-  return (
-    <li className="rounded-3xl bg-white p-4 ring-1 ring-brand-100">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="truncate font-bold">{member.fullName}</p>
-          <p className="text-sm text-slate-500">
-            {member.documentType} {member.documentNumber}
-          </p>
-        </div>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${status.className}`}>{status.label}</span>
-      </div>
-
-      {member.expiresAt && (
-        <p className="mt-2 text-sm text-slate-600">
-          {member.planName && <strong>{member.planName} · </strong>}
-          {member.isActive ? 'Vence' : 'Venció'} el {formatDate(member.expiresAt)}
-          {!member.isActive && ` (hace ${Math.abs(daysUntil(member.expiresAt))} días)`}
-          {member.frozenUntil && ` · Congelada hasta el ${formatDate(member.frozenUntil)}`}
-        </p>
-      )}
-
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
-        {member.phone && (
-          <a href={`tel:${member.phone}`} className="flex min-h-8 items-center gap-1.5">
-            <Phone size={14} aria-hidden="true" />
-            {member.phone}
-          </a>
-        )}
-        {member.email && !member.email.endsWith('@sin-correo.local') && (
-          <span className="flex min-h-8 min-w-0 items-center gap-1.5">
-            <Mail size={14} aria-hidden="true" className="shrink-0" />
-            <span className="truncate">{member.email}</span>
-          </span>
-        )}
-      </div>
-
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-brand-100 pt-3">
-        <ActionButton icon={RefreshCw} label="Renovar" onClick={() => onAction('renew', member)} />
-        {canFreeze && <ActionButton icon={Snowflake} label="Congelar" onClick={() => onAction('freeze', member)} />}
-        {canCancel && <ActionButton icon={X} label="Anular" tone="danger" onClick={() => onAction('cancel', member)} />}
-      </div>
-    </li>
-  )
-}
 
 function Socios() {
   const [query, setQuery] = useState('')
@@ -113,7 +43,6 @@ function Socios() {
   }, [debouncedQuery, requestKey])
 
   const hasText = debouncedQuery.trim() !== ''
-  const ActionDialog = action ? ACTION_DIALOGS[action.type] : null
 
   // Al terminar una acción: se cierra la ventana, se avisa y se vuelve a pedir la lista actualizada
   function handleActionDone(message) {
@@ -189,7 +118,7 @@ function Socios() {
         )}
       </div>
 
-      {ActionDialog && <ActionDialog member={action.member} onClose={() => setAction(null)} onDone={handleActionDone} />}
+      <MemberActionDialog action={action} onClose={() => setAction(null)} onDone={handleActionDone} />
     </div>
   )
 }

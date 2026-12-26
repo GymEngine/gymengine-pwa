@@ -10,7 +10,7 @@ import { validateNewMember } from '../../lib/validators'
 import { createMember } from '../../services/reception'
 import { DOCUMENT_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS, paymentMethodLabel } from './constants'
 import { formatMoney } from './format'
-import { usePlans } from './usePlans'
+import { usePlans } from '../../components/members/usePlans'
 
 const initialValues = {
   documentType: 'DNI',

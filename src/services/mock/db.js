@@ -4,7 +4,7 @@ import { centsToText, toCents } from '../../lib/money'
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 6 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas · 6: historial de pagos
+const DB_VERSION = 7 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas · 6: historial de pagos · 7: fecha de registro del socio
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -91,6 +91,12 @@ function seed() {
     const socio = socios.find((candidate) => candidate.numero_documento === document)
     const older = payments.map(([planId, offset, method]) => membership(socio.id, plans.find((plan) => plan.id === planId), offset, method))
     socio.membresias = [...older, ...socio.membresias]
+  }
+
+  // ---- Fecha de registro (lección 18): el día en que empezó su primera membresía; quien aún no tiene ninguna se registró hace 3 días ----
+  for (const socio of socios) {
+    const firstStart = socio.membresias.map((item) => item.fecha_inicio).sort()[0]
+    socio.fecha_registro = firstStart ?? addDays(todayISO(), -3)
   }
 
   // ---- Área del Coach: quiénes son sus socios, qué medidas tienen, cuándo vinieron y sus notas ----

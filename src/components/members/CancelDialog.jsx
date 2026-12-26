@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Dialog from '../../components/Dialog'
+import Dialog from '../Dialog'
 import { validateCancellation } from '../../lib/validators'
 import { cancelMembership } from '../../services/reception'
 

@@ -130,6 +130,36 @@ export function validateRenewal(values) {
   return errors
 }
 
+const MAX_PLAN_DAYS = 730
+const MAX_PLAN_PRICE = 99999.99
+
+// El precio de un plan tiene que ser mayor que cero (un plan gratis no tiene sentido)
+function validatePlanPriceText(text) {
+  const price = Number(String(text).replace(',', '.'))
+  if (text.trim() === '' || Number.isNaN(price) || price <= 0) return 'Escribe un precio mayor que cero'
+  if (price > MAX_PLAN_PRICE) return 'El precio máximo es S/ 99 999,99'
+  return ''
+}
+
+export function validatePlan(values) {
+  const errors = {}
+  const name = values.name.trim()
+  const days = Number(values.days)
+  if (name.length < 2) errors.name = 'Escribe el nombre del plan (mínimo 2 letras)'
+  else if (name.length > 60) errors.name = 'Máximo 60 caracteres'
+  if (values.days.trim() === '' || !Number.isInteger(days) || days < 1 || days > MAX_PLAN_DAYS) {
+    errors.days = `Escribe los días de duración (de 1 a ${MAX_PLAN_DAYS})`
+  }
+  const priceError = validatePlanPriceText(values.price)
+  if (priceError) errors.price = priceError
+  return errors
+}
+
+export function validatePlanPrice(values) {
+  const priceError = validatePlanPriceText(values.price)
+  return priceError ? { price: priceError } : {}
+}
+
 export function validateFreeze(values) {
   const errors = {}
   const days = Number(values.days)

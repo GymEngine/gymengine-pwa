@@ -47,3 +47,25 @@ export function isRealDate(text) {
 
 // Valor único que significa "esta ruta no es de mi módulo" (un Symbol no se puede confundir con ningún dato real)
 export const NOT_HANDLED = Symbol('not-handled')
+
+// Cómo se ve un socio en las búsquedas (Recepción) y en la lista del Dueño: datos + su membresía actual
+export function toSearchItem(db, socio) {
+  const current = currentMembership(socio)
+  const plan = current ? db.plans.find((candidate) => candidate.id === current.plan_membresia_id) : null
+  return {
+    id: socio.id,
+    nombres: socio.nombres,
+    apellidos: socio.apellidos,
+    tipo_documento: socio.tipo_documento,
+    numero_documento: socio.numero_documento,
+    email: socio.email,
+    telefono: socio.telefono,
+    fecha_vencimiento: current?.fecha_fin ?? null,
+    vigente: current ? current.fecha_fin >= todayISO() : false,
+    // ---- PROPUESTA al backend: campos que NO están en SocioBusquedaOut hoy ----
+    // Recepción los necesita para anular y congelar (requieren el id de la membresía).
+    membresia_id: current?.id ?? null,
+    plan_nombre: plan?.nombre ?? null,
+    congelada_hasta: current ? (activeFreeze(db, current.id)?.fecha_fin ?? null) : null,
+  }
+}
