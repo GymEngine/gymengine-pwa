@@ -130,6 +130,9 @@ function createMember(body) {
     telefono: body.telefono ? String(body.telefono).trim() : null,
     estado: 'PENDIENTE',
     membresias: created ? [created] : [],
+    entrenador_id: null, // sin coach asignado, sin objetivo y sin medidas todavía
+    objetivo: null,
+    medidas: [],
   }
   db.socios.push(socio)
   saveDb()
