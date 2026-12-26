@@ -2,6 +2,7 @@ import { ApiError } from '../api'
 import { addDays, toISODate, todayISO } from '../../lib/dates'
 import { centsToText, toCents } from '../../lib/money'
 import { loadDb, passCode, saveDb, uuid } from './db'
+import { activeFreeze, currentMembership, invalid, ISO_DATE, isRealDate, normalize } from './helpers'
 
 // API falsa que vive en el navegador. Imita los endpoints reales (mismas rutas, mismos nombres de campos,
 // mismos códigos de error) para que, cuando llegue la API de verdad, los servicios no cambien.
@@ -11,39 +12,6 @@ const PAYMENT_METHODS = ['EFECTIVO', 'YAPE', 'PLIN', 'TRANSFERENCIA', 'TARJETA',
 const LATENCY_MS = 400
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-// Como FastAPI: 422 con un error por campo
-function invalid(fields) {
-  return new ApiError('INVALID_DATA', undefined, { status: 422, fields })
-}
-
-// Sin tildes y en minúsculas, para que "maria" encuentre "María"
-function normalize(text) {
-  return String(text ?? '')
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-}
-
-// La membresía que más tarde vence (ignorando las anuladas)
-function currentMembership(socio) {
-  const valid = socio.membresias.filter((item) => item.estado !== 'ANULADA')
-  return valid.reduce((latest, item) => (!latest || item.fecha_fin > latest.fecha_fin ? item : latest), null)
-}
-
-// Congelamiento que está corriendo hoy (si lo hay)
-function activeFreeze(db, membershipId) {
-  const today = todayISO()
-  return (
-    db.congelamientos.find(
-      (freeze) =>
-        freeze.membresia_id === membershipId &&
-        freeze.estado === 'ACTIVO' &&
-        freeze.fecha_inicio <= today &&
-        freeze.fecha_fin >= today,
-    ) ?? null
-  )
-}
 
 function toSearchItem(db, socio) {
   const current = currentMembership(socio)
@@ -178,9 +146,6 @@ function createMember(body) {
     membresia: created,
   }
 }
-
-// ---------- Utilidades de validación ----------
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 
 function findMembership(db, membershipId) {
   for (const socio of db.socios) {
@@ -335,13 +300,6 @@ function listDayPasses(limit) {
 }
 
 // ---------- Caja del día ----------
-// Una fecha válida de verdad: "2026-99-99" tiene la forma correcta pero no existe
-function isRealDate(text) {
-  if (!ISO_DATE.test(text)) return false
-  const [year, month, day] = text.split('-').map(Number)
-  return toISODate(new Date(year, month - 1, day)) === text
-}
-
 // Todos los cobros de una fecha: membresías (por el día en que se registró el pago) y pases diarios.
 // SUPOSICIÓN: las membresías ANULADAS no suman (se asume que se devolvió el dinero). Falta confirmarlo.
 function paymentsOf(db, date) {
