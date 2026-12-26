@@ -1,4 +1,4 @@
-import { Banknote, LayoutDashboard, LogOut, Users } from 'lucide-react'
+import { Banknote, LayoutDashboard, LogOut, Tags, Users } from 'lucide-react'
 import { Link, NavLink, Outlet } from 'react-router'
 import MockDataNotice from '../../components/MockDataNotice'
 import { useAuth } from '../../hooks/useAuth'
@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/dueno/ingresos', label: 'Ingresos', icon: Banknote, end: true },
   // Sin "end": la ficha de un socio (/dueno/socios/:id) también deja marcada la pestaña Socios
   { to: '/dueno/socios', label: 'Socios', icon: Users, end: false },
+  { to: '/dueno/planes', label: 'Planes', icon: Tags, end: true },
 ]
 
 // Computadora: menú lateral fijo (con acceso a las otras áreas). Celular: barra superior + menú inferior.

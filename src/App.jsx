@@ -70,6 +70,7 @@ const DuenoPanel = lazy(() => import('./areas/dueno/DuenoPanel'))
 const DuenoIngresos = lazy(() => import('./areas/dueno/DuenoIngresos'))
 const DuenoSocios = lazy(() => import('./areas/dueno/DuenoSocios'))
 const DuenoSocioFicha = lazy(() => import('./areas/dueno/DuenoSocioFicha'))
+const DuenoPlanes = lazy(() => import('./areas/dueno/DuenoPlanes'))
 
 function App() {
   return (
@@ -124,6 +125,7 @@ function App() {
                 <Route path="ingresos" element={<DuenoIngresos />} />
                 <Route path="socios" element={<DuenoSocios />} />
                 <Route path="socios/:memberId" element={<DuenoSocioFicha />} />
+                <Route path="planes" element={<DuenoPlanes />} />
               </Route>
             </Route>
 
