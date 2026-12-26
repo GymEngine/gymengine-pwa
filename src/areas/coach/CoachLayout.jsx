@@ -1,6 +1,7 @@
 import { CalendarCheck, ClipboardList, Dumbbell, LogOut, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import MockDataNotice from '../../components/MockDataNotice'
+import OwnerHomeLink from '../../components/OwnerHomeLink'
 import { useAuth } from '../../hooks/useAuth'
 
 const NAV_ITEMS = [
@@ -24,14 +25,17 @@ function CoachLayout() {
               {user.firstName} · {user.gym.name}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={logout}
-            aria-label="Cerrar sesión"
-            className="flex size-11 items-center justify-center rounded-full text-red-700 active:scale-95"
-          >
-            <LogOut size={20} aria-hidden="true" />
-          </button>
+          <div className="flex items-center">
+            <OwnerHomeLink compact />
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Cerrar sesión"
+              className="flex size-11 items-center justify-center rounded-full text-red-700 active:scale-95"
+            >
+              <LogOut size={20} aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </header>
 

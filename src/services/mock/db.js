@@ -4,7 +4,7 @@ import { centsToText, toCents } from '../../lib/money'
 // "Base de datos" de mentira del gimnasio. Se guarda en localStorage del navegador.
 // Es compartida por todos los roles: lo que registra Recepción lo verán luego Coach y Dueño.
 const STORAGE_KEY = 'gym-mock-db'
-const DB_VERSION = 5 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas
+const DB_VERSION = 6 // 2: pases y congelamientos · 3: fecha de pago y cierres · 4: datos del Coach · 5: ejercicios y rutinas · 6: historial de pagos
 
 let memoryDb = null // respaldo por si localStorage no está disponible
 
@@ -77,6 +77,21 @@ function seed() {
       medidas: [],
     }
   })
+
+  // ---- Historial de pagos (lección 17): membresías ANTERIORES de algunos socios, para que el Dueño tenga ingresos de varias semanas ----
+  // [documento, [[plan, días atrás en que empezó, método de pago]]]. Cada una termina antes que la membresía actual del socio.
+  const paymentHistory = [
+    ['70123456', [[1, -40, 'EFECTIVO'], [1, -70, 'YAPE']]],
+    ['70234567', [[1, -56, 'EFECTIVO'], [1, -86, 'YAPE']]],
+    ['70678901', [[1, -59, 'PLIN']]],
+    ['70789012', [[1, -50, 'TARJETA']]],
+    ['70456789', [[1, -70, 'TARJETA'], [1, -100, 'EFECTIVO']]],
+  ]
+  for (const [document, payments] of paymentHistory) {
+    const socio = socios.find((candidate) => candidate.numero_documento === document)
+    const older = payments.map(([planId, offset, method]) => membership(socio.id, plans.find((plan) => plan.id === planId), offset, method))
+    socio.membresias = [...older, ...socio.membresias]
+  }
 
   // ---- Área del Coach: quiénes son sus socios, qué medidas tienen, cuándo vinieron y sus notas ----
   // [documento, objetivo, medidas [[días atrás, peso kg, cintura cm]], visitas [[días atrás, hora]]]
@@ -211,6 +226,24 @@ function seed() {
     { id: 1, codigo: passCode(today, 1), nombre_visitante: 'Marcos Vidal', monto_pagado: '15.00', moneda: 'PEN', metodo_pago: 'EFECTIVO', estado: 'ACTIVO', fecha: today, created_at: new Date().toISOString() },
     { id: 2, codigo: passCode(today, 2), nombre_visitante: 'Lucía Prado', monto_pagado: '15.00', moneda: 'PEN', metodo_pago: 'YAPE', estado: 'ACTIVO', fecha: today, created_at: new Date().toISOString() },
   ]
+
+  // Pases de días anteriores (todos de S/ 15): [días atrás, método]
+  const pastPasses = [[1, 'EFECTIVO'], [1, 'YAPE'], [2, 'EFECTIVO'], [3, 'PLIN'], [4, 'EFECTIVO'], [6, 'YAPE'], [8, 'EFECTIVO'], [9, 'TARJETA'], [11, 'YAPE'], [13, 'EFECTIVO'], [15, 'EFECTIVO'], [18, 'YAPE'], [20, 'PLIN'], [22, 'EFECTIVO'], [25, 'YAPE'], [27, 'EFECTIVO'], [30, 'TARJETA'], [33, 'EFECTIVO'], [36, 'YAPE'], [40, 'EFECTIVO'], [44, 'PLIN'], [48, 'EFECTIVO'], [52, 'YAPE'], [57, 'EFECTIVO'], [63, 'TARJETA']]
+  for (const [daysAgo, method] of pastPasses) {
+    const date = addDays(today, -daysAgo)
+    const sameDay = pases.filter((pass) => pass.fecha === date).length
+    pases.push({
+      id: pases.length + 1,
+      codigo: passCode(date, sameDay + 1),
+      nombre_visitante: 'Visitante',
+      monto_pagado: '15.00',
+      moneda: 'PEN',
+      metodo_pago: method,
+      estado: 'ACTIVO',
+      fecha: date,
+      created_at: new Date(`${date}T11:00:00`).toISOString(),
+    })
+  }
 
   // Cierres de caja de días anteriores (para que el historial no empiece vacío)
   const closing = (daysAgo, expected, counted, digital, note) => {

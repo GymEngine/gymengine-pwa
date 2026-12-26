@@ -11,6 +11,11 @@ export function daysUntil(isoDate) { //calcular cuántos días faltan para una f
   return Math.round((parseDate(isoDate) - today) / MS_PER_DAY) // Calculamos la diferencia en milisegundos y la convertimos a días (redondeado)
 }
 
+// Días entre dos fechas AAAA-MM-DD (positivo si la segunda es posterior)
+export function daysBetween(fromISO, toISO) {
+  return Math.round((parseDate(toISO) - parseDate(fromISO)) / MS_PER_DAY)
+}
+
 const shortDate = new Intl.DateTimeFormat('es-PE', { // Formato de fecha corto para Perú
   day: 'numeric',
   month: 'short',

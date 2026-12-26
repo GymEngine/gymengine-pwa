@@ -1,10 +1,12 @@
 import { ApiError } from '../api'
-import { addDays, toISODate, todayISO } from '../../lib/dates'
+import { addDays, todayISO } from '../../lib/dates'
 import { centsToText, toCents } from '../../lib/money'
 import { loadDb, passCode, saveDb, uuid } from './db'
 import { handleCoachRoute } from './coach'
+import { handleOwnerRoute } from './owner'
 import { handleTrainingRoute } from './training'
 import { activeFreeze, currentMembership, invalid, ISO_DATE, isRealDate, NOT_HANDLED, normalize } from './helpers'
+import { paymentsOf } from './payments'
 
 // API falsa que vive en el navegador. Imita los endpoints reales (mismas rutas, mismos nombres de campos,
 // mismos códigos de error) para que, cuando llegue la API de verdad, los servicios no cambien.
@@ -300,25 +302,11 @@ function createDayPass(body) {
 function listDayPasses(limit) {
   return loadDb()
     .pases.slice()
-    .sort((a, b) => b.id - a.id)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id) // lo más reciente primero (por momento de cobro)
     .slice(0, limit)
 }
 
 // ---------- Caja del día ----------
-// Todos los cobros de una fecha: membresías (por el día en que se registró el pago) y pases diarios.
-// SUPOSICIÓN: las membresías ANULADAS no suman (se asume que se devolvió el dinero). Falta confirmarlo.
-function paymentsOf(db, date) {
-  const memberships = db.socios
-    .flatMap((socio) => socio.membresias)
-    .filter((item) => item.estado !== 'ANULADA' && toISODate(new Date(item.created_at)) === date)
-    .map((item) => ({ method: item.metodo_pago, cents: toCents(item.monto_pagado) }))
-
-  const passes = db.pases
-    .filter((pass) => pass.fecha === date && pass.estado !== 'ANULADO')
-    .map((pass) => ({ method: pass.metodo_pago, cents: toCents(pass.monto_pagado) }))
-
-  return { memberships, passes }
-}
 
 function summarizeCash(db, date) {
   const { memberships, passes } = paymentsOf(db, date)
@@ -437,6 +425,7 @@ export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
     // Cada módulo simulado vive en su propio archivo: se le pregunta a uno tras otro
     result = handleCoachRoute(route, url, body ?? {})
     if (result === NOT_HANDLED) result = handleTrainingRoute(route, url, body ?? {})
+    if (result === NOT_HANDLED) result = handleOwnerRoute(route, url)
     if (result === NOT_HANDLED) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
   }
 

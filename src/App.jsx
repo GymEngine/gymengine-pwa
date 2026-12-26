@@ -65,6 +65,9 @@ const Ejercicios = lazy(() => import('./areas/coach/Ejercicios'))
 const Rutinas = lazy(() => import('./areas/coach/Rutinas'))
 const RutinaNueva = lazy(() => import('./areas/coach/RutinaNueva'))
 const RutinaDetalle = lazy(() => import('./areas/coach/RutinaDetalle'))
+const DuenoLayout = lazy(() => import('./areas/dueno/DuenoLayout'))
+const DuenoPanel = lazy(() => import('./areas/dueno/DuenoPanel'))
+const DuenoIngresos = lazy(() => import('./areas/dueno/DuenoIngresos'))
 
 function App() {
   return (
@@ -109,6 +112,14 @@ function App() {
                 <Route path="rutinas" element={<Rutinas />} />
                 <Route path="rutinas/nueva" element={<RutinaNueva />} />
                 <Route path="rutinas/:routineId" element={<RutinaDetalle />} />
+              </Route>
+            </Route>
+
+            {/* Dueño */}
+            <Route element={<RequireRole allow={rolesForArea('/dueno')} />}>
+              <Route path="/dueno" element={<DuenoLayout />}>
+                <Route index element={<DuenoPanel />} />
+                <Route path="ingresos" element={<DuenoIngresos />} />
               </Route>
             </Route>
 

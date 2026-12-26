@@ -13,3 +13,10 @@ export function toCents(value) {
 export function centsToText(cents) {
   return (cents / 100).toFixed(2)
 }
+
+// 89.5 -> "S/ 89.50" (formato de pantalla en soles peruanos; cada navegador pone el símbolo y los separadores)
+const moneyFormatter = new Intl.NumberFormat('es-PE', { style: 'currency', currency: 'PEN' })
+
+export function formatMoney(amount) {
+  return moneyFormatter.format(amount)
+}

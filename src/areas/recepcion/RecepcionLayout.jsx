@@ -1,6 +1,7 @@
 import { Banknote, House, LogOut, Ticket, UserPlus, Users } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router'
 import MockDataNotice from '../../components/MockDataNotice'
+import OwnerHomeLink from '../../components/OwnerHomeLink'
 import { useAuth } from '../../hooks/useAuth'
 import { roleLabel } from '../../lib/roles'
 
@@ -42,6 +43,9 @@ function RecepcionLayout() {
         </nav>
 
         <div className="border-t border-brand-100 pt-4">
+          <div className="mb-3 empty:hidden">
+            <OwnerHomeLink />
+          </div>
           <p className="truncate text-sm font-bold">
             {user.firstName} {user.lastName}
           </p>
@@ -63,14 +67,17 @@ function RecepcionLayout() {
           <p className="font-extrabold text-brand-700">Recepción</p>
           <p className="text-xs text-slate-500">{user.gym.name}</p>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          aria-label="Cerrar sesión"
-          className="flex size-11 items-center justify-center rounded-full text-red-700 active:scale-95"
-        >
-          <LogOut size={20} aria-hidden="true" />
-        </button>
+        <div className="flex items-center">
+          <OwnerHomeLink compact />
+          <button
+            type="button"
+            onClick={logout}
+            aria-label="Cerrar sesión"
+            className="flex size-11 items-center justify-center rounded-full text-red-700 active:scale-95"
+          >
+            <LogOut size={20} aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-4 py-6 pb-28 lg:px-8 lg:pb-10">
