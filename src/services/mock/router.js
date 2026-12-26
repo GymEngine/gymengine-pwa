@@ -5,7 +5,7 @@ import { loadDb, passCode, saveDb, uuid } from './db'
 import { handleCoachRoute } from './coach'
 import { handleOwnerRoute } from './owner'
 import { handleTrainingRoute } from './training'
-import { activeFreeze, currentMembership, invalid, ISO_DATE, isRealDate, NOT_HANDLED, normalize } from './helpers'
+import { invalid, ISO_DATE, isRealDate, NOT_HANDLED, normalize, toSearchItem } from './helpers'
 import { paymentsOf } from './payments'
 
 // API falsa que vive en el navegador. Imita los endpoints reales (mismas rutas, mismos nombres de campos,
@@ -16,27 +16,6 @@ const PAYMENT_METHODS = ['EFECTIVO', 'YAPE', 'PLIN', 'TRANSFERENCIA', 'TARJETA',
 const LATENCY_MS = 400
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-
-function toSearchItem(db, socio) {
-  const current = currentMembership(socio)
-  const plan = current ? db.plans.find((candidate) => candidate.id === current.plan_membresia_id) : null
-  return {
-    id: socio.id,
-    nombres: socio.nombres,
-    apellidos: socio.apellidos,
-    tipo_documento: socio.tipo_documento,
-    numero_documento: socio.numero_documento,
-    email: socio.email,
-    telefono: socio.telefono,
-    fecha_vencimiento: current?.fecha_fin ?? null,
-    vigente: current ? current.fecha_fin >= todayISO() : false,
-    // ---- PROPUESTA al backend: campos que NO están en SocioBusquedaOut hoy ----
-    // Recepción los necesita para anular y congelar (requieren el id de la membresía).
-    membresia_id: current?.id ?? null,
-    plan_nombre: plan?.nombre ?? null,
-    congelada_hasta: current ? (activeFreeze(db, current.id)?.fecha_fin ?? null) : null,
-  }
-}
 
 function money(value) {
   return Number(value).toFixed(2)
@@ -133,6 +112,7 @@ function createMember(body) {
     email: email ?? `${documentNumber}@sin-correo.local`,
     telefono: body.telefono ? String(body.telefono).trim() : null,
     estado: 'PENDIENTE',
+    fecha_registro: todayISO(),
     membresias: created ? [created] : [],
     entrenador_id: null, // sin coach asignado, sin objetivo y sin medidas todavía
     objetivo: null,
@@ -425,7 +405,7 @@ export async function mockRequest(endpoint, { method = 'GET', body } = {}) {
     // Cada módulo simulado vive en su propio archivo: se le pregunta a uno tras otro
     result = handleCoachRoute(route, url, body ?? {})
     if (result === NOT_HANDLED) result = handleTrainingRoute(route, url, body ?? {})
-    if (result === NOT_HANDLED) result = handleOwnerRoute(route, url)
+    if (result === NOT_HANDLED) result = handleOwnerRoute(route, url, body ?? {})
     if (result === NOT_HANDLED) throw new ApiError('NOT_FOUND', undefined, { status: 404 })
   }
 
