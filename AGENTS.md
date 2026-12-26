@@ -11,7 +11,7 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 | Parte | Estado | Repositorio |
 |---|---|---|
 | **Cliente** (socios del gimnasio): autenticación, sesión, inicio, reserva de clases, rutinas e historial, progreso corporal y metas, perfil, membresía, planes, pagos, checkout, asistencias, seguridad y privacidad | **En desarrollo activo (login/activación en API real; resto mock)** | Este repositorio (frontend) |
-| **Plataformas de personal** (`src/areas/<rol>`): Recepción (`recepcion`), Coach (`coach`) y Dueño (`dueno`) | **Recepción completa (`recepcion`), Coach partes 1–2 (`coach` propuesto + `training` en contrato) y Dueño partes 1–2 en `src/areas/dueno` (`analytics` en contrato + `owner` propuesto), simulados** | Este repositorio (frontend) |
+| **Plataformas de personal** (`src/areas/<rol>`): Recepción (`recepcion`), Coach (`coach`) y Dueño (`dueno`) | **Recepción completa (`recepcion`), Coach partes 1–2 (`coach` propuesto + `training` en contrato) y Dueño completo partes 1–3 en `src/areas/dueno` (`analytics` en contrato + `owner` propuesto), simulados** | Este repositorio (frontend) |
 | **Backend real** (FastAPI + PostgreSQL en Neon) | Conectado para `/auth/*`; endpoints de personal/socio en progreso | Repositorio separado |
 
 - **Idioma:** toda la interfaz de usuario, mensajes de error/éxito, comentarios explicativos, documentación y mensajes de commit van en **español**. Los identificadores de código (variables, funciones, props, estados, claves internas) van en **inglés** (`user`, `session`, `isLoading`, `reload`), salvo los nombres de rutas y pantallas ya establecidos en español (`/clases`, `Inicio`, `MisReservas`, `DetalleClase`, `Asistencias`, `Seguridad`, `Privacidad`, `PagoDetalle`).
@@ -26,7 +26,7 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 - **React Router v8** (`react-router` `^8.4.0`), modo declarativo importado siempre desde `'react-router'` (`BrowserRouter`, `Routes`, `Route`, `Outlet`, `Link`, `NavLink`, `Navigate`, `useNavigate`, `useParams`, `useSearchParams`, `useLocation`).
 - **Íconos:** `lucide-react` (`^1.57.0`), usados como componentes React con `aria-hidden="true"` cuando acompañan texto.
 - **Tipografía:** `@fontsource-variable/plus-jakarta-sans` (`Plus Jakarta Sans Variable`).
-- **Linter:** **ESLint 10** (`eslint.config.js` con `@eslint/js`, `eslint-plugin-react-hooks` y `eslint-plugin-react-refresh`). Regla destacada: `no-unused-vars` ignora variables que empiecen con mayúscula o guion bajo en patrón `^[A-Z_]` (`varsIgnorePattern: '^[A-Z_]'`), pero **sí marca argumentos no usados** si no se usan en el cuerpo.
+- **Linter:** **ESLint 10** (`eslint.config.js` con `@eslint/js`, `eslint-plugin-react-hooks` y `eslint-plugin-react-refresh`). Regla destacada: `no-unused-vars` ignora variables que empiecen con mayúscula o guion bajo en patrón `^[A-Z_]` (`varsIgnorePattern: '^[A-Z_]'`), por lo que **no detecta imports sin usar que empiecen con mayúscula** (íconos de `lucide-react` o componentes React): revísalos manualmente tras cada refactor, aunque **sí marca argumentos no usados** si no se usan en el cuerpo.
 - **Importaciones:** rutas relativas (`../components/...`, `../../services/...`). **No hay alias `@`** configurado en `vite.config.js`.
 - **Cero dependencias extra sin permiso explícito:** hoy **no** se usan TypeScript, Redux, Zustand, TanStack Query (previsto para la fase de conexión al backend), Axios, librerías de formularios, de validación, de gráficos ni de modales.
 
@@ -81,7 +81,7 @@ npm run preview    # sirve localmente el build de producción
 
 ## 4. Arquitectura general, árbol completo de `src/` y mapa de rutas
 
-### Árbol completo de archivos en `src/` (174 archivos)
+### Árbol completo de archivos en `src/` (184 archivos)
 
 ```text
 src/
@@ -109,21 +109,28 @@ src/
 │   │   ├── Rutinas.jsx                       # Listado de rutinas con filtros Plantillas / Asignadas / Todas
 │   │   └── format.js                         # Formateo de visita, nota, variación corporal, descansos y series × reps
 │   ├── dueno/
+│   │   ├── AssignMembersDialog.jsx           # Diálogo modal buscador para asignar varios socios seguidos a un coach
 │   │   ├── ClosingsSection.jsx               # Sección autónoma del historial de cierres de caja para Ingresos
 │   │   ├── DailyBars.jsx                     # Gráfico de barras apiladas por día (sin librerías) + tabla accesible
 │   │   ├── DuenoIngresos.jsx                 # Ingresos por período (?desde=&hasta=), barras, métodos y cierres
-│   │   ├── DuenoLayout.jsx                   # Marco responsive del Dueño (sidebar con otras áreas + barra 4 pestañas + MockDataNotice)
+│   │   ├── DuenoLayout.jsx                   # Marco responsive del Dueño (sidebar con otras áreas + barra 5 pestañas + MockDataNotice)
 │   │   ├── DuenoPanel.jsx                    # Panel del Dueño: indicadores del mes (dashboard) + hoy (caja) + otras áreas
+│   │   ├── DuenoPersonal.jsx                 # Lista de personal (coaches y recepcionistas), filtro ?rol= y alta sin contraseña
+│   │   ├── DuenoPersonalFicha.jsx            # Ficha de personal: cambiar rol, quitar/devolver acceso y socios asignados
 │   │   ├── DuenoPlanes.jsx                   # Gestión de planes del gimnasio (crear, editar precio, activar/desactivar)
-│   │   ├── DuenoSocioFicha.jsx               # Ficha de solo lectura del socio (historial de pagos, visitas) + acciones
+│   │   ├── DuenoSocioFicha.jsx               # Ficha de solo lectura del socio (coach, historial de pagos, visitas) + acciones
 │   │   ├── DuenoSocios.jsx                   # Lista de socios con resumen de renovaciones, filtros (?estado=) y búsqueda
 │   │   ├── MethodBreakdown.jsx               # Reparto proporcional de ingresos por método de pago
+│   │   ├── PersonalFormDialog.jsx            # Diálogo modal de alta de personal sin contraseña
+│   │   ├── PersonalRoleDialog.jsx            # Diálogo modal para cambiar rol (TRAINER / RECEPTIONIST)
+│   │   ├── PersonalStatusDialog.jsx          # Diálogo modal para quitar o devolver acceso (bloqueado si coach tiene socios)
 │   │   ├── PlanFormDialog.jsx                # Diálogo modal para crear un nuevo plan
 │   │   ├── PlanPriceDialog.jsx               # Diálogo modal para editar el precio de un plan (sin tocar ventas pasadas)
 │   │   ├── PlanStatusDialog.jsx              # Diálogo modal de confirmación para activar/desactivar un plan
-│   │   └── periods.js                        # Presets de períodos (Este mes, Mes pasado, Últimos 30 días) y MAX_RANGE_DAYS
+│   │   ├── periods.js                        # Presets de períodos (Este mes, Mes pasado, Últimos 30 días) y MAX_RANGE_DAYS
+│   │   └── staff.js                          # Opciones de rol y chips de estado (ACTIVO, PENDIENTE, INACTIVO) del personal
 │   └── recepcion/
-│       ├── constants.js                      # Opciones de documento + re-export de métodos de pago compartidos
+│       ├── constants.js                      # Re-export de tipos de documento (lib/documents) y métodos de pago compartidos
 │       ├── format.js                         # Re-exports de formatMoney, describeDifference y membershipStatus
 │       ├── RecepcionLayout.jsx               # Marco responsive (sidebar + OwnerHomeLink + barra móvil 5 pestañas + MockDataNotice)
 │       ├── RecepcionInicio.jsx               # Panel inicial de Recepción con cuadrícula 2×2 (socios, nuevo, pases, caja)
@@ -148,6 +155,7 @@ src/
 │   ├── calendar.js                           # Utilidades puras de meses 'YYYY-MM', semanas y títulos es-PE
 │   ├── cash.js                               # Descripción y estilos compartidos de diferencia de caja (describeDifference)
 │   ├── dates.js                              # Parseo local seguro, todayISO(), daysBetween(), cálculos y formateo Intl (es-PE)
+│   ├── documents.js                          # Opciones compartidas de tipos de documento (DOCUMENT_TYPE_OPTIONS)
 │   ├── measurements.js                       # Límites antropométricos, parseo decimal y validadores de progreso
 │   ├── membership.js                         # Cálculo compartido de estado de membresía (membershipStatus, EXPIRING_SOON_DAYS)
 │   ├── money.js                              # Conversión texto/número ↔ céntimos enteros (toCents, centsToText) y formatMoney (soles)
@@ -171,6 +179,7 @@ src/
 │   │   ├── owner.js                          # Router de rutas simuladas del Dueño (dashboard contrato + ingresos/socios/planes propuestos)
 │   │   ├── ownerMembers.js                   # Endpoints simulados de socios y renovaciones del Dueño (PROPUESTAS)
 │   │   ├── ownerPlans.js                     # Endpoints simulados de gestión de planes del Dueño (PROPUESTAS)
+│   │   ├── ownerStaff.js                     # Endpoints simulados de personal y asignación de socios del Dueño (PROPUESTAS)
 │   │   ├── payments.js                       # Fuente única de cobros simulados (listPayments y paymentsOf)
 │   │   ├── router.js                         # Router HTTP simulado con la forma del contrato real (importado en lazy)
 │   │   └── training.js                       # Endpoints simulados de ejercicios y rutinas (contrato real /catalogs/* y /routines/*)
@@ -220,6 +229,7 @@ src/
 │   ├── MembershipPanel.jsx                   # Componente puro de presentación de las 4 fases de membresía
 │   ├── MockDataNotice.jsx                    # Banner ámbar "datos de ejemplo" con botón Reiniciar cuando isMocked(moduleName)
 │   ├── NextClassCard.jsx                     # Tarjeta de próxima clase reservada para Inicio
+│   ├── Notice.jsx                            # Aviso verde reutilizable de estado ("listo") con botón cerrar
 │   ├── OwnerHomeLink.jsx                     # Botón/enlace "Panel del dueño" visible solo para GYM_OWNER en Recepción y Coach
 │   ├── PageHeader.jsx                        # Cabecera con botón volver (y onBackClick opcional) y título
 │   ├── PageLoader.jsx                        # Spinner de pantalla completa usado como fallback de <Suspense>
@@ -297,6 +307,8 @@ src/
 | Privada (`RequireAuth` + `RequireRole [GYM_OWNER]`) | `DuenoLayout` (lazy + `Suspense`) | `/dueno/socios` | `DuenoSocios` | Resumen de renovaciones, filtros (`?estado=`) y búsqueda de socios. |
 | Privada (`RequireAuth` + `RequireRole [GYM_OWNER]`) | `DuenoLayout` (lazy + `Suspense`) | `/dueno/socios/:memberId` | `DuenoSocioFicha` | Ficha de solo lectura (membresías, pagos, visitas) y acciones. |
 | Privada (`RequireAuth` + `RequireRole [GYM_OWNER]`) | `DuenoLayout` (lazy + `Suspense`) | `/dueno/planes` | `DuenoPlanes` | Listado de planes (activos e inactivos), crear, precio y estado. |
+| Privada (`RequireAuth` + `RequireRole [GYM_OWNER]`) | `DuenoLayout` (lazy + `Suspense`) | `/dueno/personal` | `DuenoPersonal` | Listado de coaches y recepcionistas, filtro `?rol=` y alta sin contraseña. |
+| Privada (`RequireAuth` + `RequireRole [GYM_OWNER]`) | `DuenoLayout` (lazy + `Suspense`) | `/dueno/personal/:staffId` | `DuenoPersonalFicha` | Ficha de personal: cambio de rol, quitar/devolver acceso y socios del coach. |
 | Privada (`RequireAuth` + `RequireRole [TRAINER, GYM_OWNER]`) | `CoachLayout` (lazy + `Suspense`) | `/coach` | `CoachHoy` | Panel Hoy del Coach (`rolesForArea('/coach')`). |
 | Privada (`RequireAuth` + `RequireRole [TRAINER, GYM_OWNER]`) | `CoachLayout` (lazy + `Suspense`) | `/coach/socios` | `CoachSocios` | Mis socios asignados con buscador. |
 | Privada (`RequireAuth` + `RequireRole [TRAINER, GYM_OWNER]`) | `CoachLayout` (lazy + `Suspense`) | `/coach/socios/:memberId` | `CoachSocioFicha` | Ficha del socio asignado (objetivo, medidas, rutinas y notas). |
@@ -412,7 +424,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `validateEmail(email)`: valida presencia y patrón básico `^[^\s@]+@[^\s@]+\.[^\s@]+$`.
   - `validateLogin({ identifier, password })`: valida correo o DNI (`validateIdentifier`, mínimo 3 caracteres) y contraseña (mínimo 6), devolviendo `{ identifier?, password? }`.
   - `validateActivation({ identifier, password, confirmPassword, acceptsPrivacy })`: valida identificador, contraseña según `validateNewPassword` de `security.js` (tope 72 caracteres), confirmación y consentimiento expreso Ley N.° 29733.
-  - `validateNewMember(values)`: valida alta de socio en Recepción (`documentType` DNI de 8 dígitos u otros de 6–20 chars, `firstName`, `lastName`, `email` opcional, `phone` opcional de 7–15 dígitos, y `amount` si hay `planId` elegido).
+  - `validateNewMember(values)` y `validateStaff(values)`: comparten la función interna `validatePerson(values)` (`documentType` DNI de 8 dígitos u otros de 6–20 chars, `firstName`, `lastName`, `email` y `phone`); `validateNewMember` agrega `amount` si hay `planId` elegido, y `validateStaff` exige `email` obligatorio y `role` válido (`TRAINER` | `RECEPTIONIST`).
   - `validateRenewal(values)`, `validateFreeze(values)`, `validateCancellation(values)`, `validateDayPass(values)`, `validateCashClosing(values)`: validaciones de renovación (`planId`, `amount`, `startsAt`), congelamiento (1–90 días enteros, `startsAt`), anulación (motivo 3–255 chars), pase diario (`visitorName` 2–120 chars, `amount`) y cierre de caja (`countedCash` ≥ 0, `note` ≤ 500 chars), reutilizando `validateAmount`.
   - `validateCoachNote(text)`: valida notas del Coach (obligatorio, entre `3` y `500` caracteres).
   - `validateExercise(values)`, `validateRoutine(values)`, `validateAssignment(values)`: validan ejercicios (nombre 2–120, grupo obligatorio, `videoUrl` opcional `http:`/`https:`, nota ≤ 500), rutinas (devuelve un objeto plano indexado por llaves propias `day-<key>-*` y `ex-<key>-*` para series 1–20, reps ≤ 20, pausa 0–600) y asignaciones (`choiceId`, `startsAt`).
@@ -443,7 +455,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
   - `toCents(value)`: acepta texto con coma o punto (o número) y devuelve céntimos enteros (o `NaN` si está vacío o es inválido).
   - `centsToText(cents)`: convierte céntimos enteros a texto con punto y 2 decimales (`"89.50"`, `"-5.00"`).
   - `formatMoney(amount)`: movida desde Recepción (`recepcion/format.js` la re-exporta); formatea soles decimales PEN en `es-PE` (`89.5` → `'S/ 89.50'`).
-- **`src/lib/cash.js`**, **`src/lib/payments.js`** y **`src/lib/text.js`**: piezas compartidas extraídas desde Recepción sin cambios (`describeDifference`, `PAYMENT_METHOD_OPTIONS`/`paymentMethodLabel` y `plural`, re-exportadas en `recepcion/format.js` y `recepcion/constants.js` para conservar sus imports).
+- **`src/lib/documents.js`**, **`src/lib/cash.js`**, **`src/lib/payments.js`** y **`src/lib/text.js`**: piezas compartidas extraídas desde Recepción sin cambios (`DOCUMENT_TYPE_OPTIONS`, `describeDifference`, `PAYMENT_METHOD_OPTIONS`/`paymentMethodLabel` y `plural`, re-exportadas en `recepcion/format.js` y `recepcion/constants.js` para conservar sus imports).
 
 ### 5.4 Capa de API y Servicios (`src/services/`)
 
@@ -455,11 +467,11 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
    - `request.js`: puerta única `request(moduleName, endpoint, options)`. Si `isMocked(moduleName)` importa dinámicamente `./mock/router` (`mockRequest`); si no, delega en `apiRequest`.
    - `mock/helpers.js`: helpers extraídos sin cambiar su comportamiento (`invalid`, `normalize`, `currentMembership`, `activeFreeze`, `ISO_DATE`, `isRealDate`, `NOT_HANDLED` y `toSearchItem` movido desde `router.js`) para compartirlos entre `router.js`, `mock/coach.js`, `mock/training.js`, `mock/owner.js` y `mock/ownerMembers.js`.
    - `mock/payments.js`: única fuente de cobros en la base simulada (`listPayments(db)` y `paymentsOf(db, date)`), compartida por la caja del día (Recepción) y los ingresos del Dueño para que ambos siempre cuadren.
-   - `mock/db.js`: base simulada compartida (`gym-mock-db`, `version: 7`) en `localStorage` con respaldo `memoryDb`, 4 planes (1 inactivo), 8 socios de ejemplo (`fecha_registro` e historial de pagos anteriores en `membresias`: `socio.membresias[0]` ya NO es la actual — usar siempre `currentMembership(socio)`), `COACH_ID = 'demo-coach'`, `GYM_ID = 'demo-gym'`, pases diarios (hoy + 25 históricos), `congelamientos`, 2 cierres anteriores (`cierres`), `asistencias`, `notas_coach`, catálogos, 17 `ejercicios` y 3 `rutinas`.
+   - `mock/db.js`: base simulada compartida (`gym-mock-db`, `version: 8`) en `localStorage` con respaldo `memoryDb`, 4 planes (1 inactivo), 8 socios de ejemplo (`fecha_registro` e historial de pagos anteriores en `membresias`: `socio.membresias[0]` ya NO es la actual — usar siempre `currentMembership(socio)`), arreglo `personal` (sin contraseñas; el estado se deduce de `activo` y `activada`), `COACH_ID = 'demo-coach'`, `GYM_ID = 'demo-gym'`, pases diarios (hoy + 25 históricos), `congelamientos`, 2 cierres anteriores (`cierres`), `asistencias`, `notas_coach`, catálogos, 17 `ejercicios` y 3 `rutinas`.
    - `mock/router.js`: responde los endpoints del contrato de Recepción (`GET /reception/planes`, `GET /reception/socios/buscar`, `POST /reception/socios` con `fecha_registro: todayISO()`, `POST /reception/membresias` rechazando planes inactivos, `PATCH /reception/membresias/:id/anular`, `POST /reception/membresias/:id/congelar`, `GET/POST /reception/pases-diarios` ordenando por `created_at` descendente, `GET /reception/caja/resumen`, `POST /reception/caja/cierre`, `GET /reception/caja/cierres`) delegando en `paymentsOf` y devolviendo `structuredClone`. Al final encadena `handleCoachRoute` → `handleTrainingRoute` → `handleOwnerRoute(route, url, body ?? {})` → `404 NOT_FOUND`.
    - `mock/coach.js`: maneja los 4 endpoints simulados del módulo `'coach'` (**todos son PROPUESTAS sin contrato en el backend aún**: `GET /coach/socios`, `GET /coach/socios/:id`, `POST /coach/socios/:id/notas`, `GET /coach/asistencias`). Usa `findMine(db, memberId)` para devolver `404 NOT_FOUND` si el socio no pertenece al Coach (ni ficha ni notas exponen socios ajenos). Incluye **SUPOSICIÓN:** en el mock "mis socios" filtra por `COACH_ID` fijo sin depender de qué cuenta inició sesión (útil para que `GYM_OWNER` también pueda explorar).
    - `mock/training.js`: maneja los endpoints simulados del módulo `'training'` (**estos SÍ existen en el contrato**: `GET /catalogs/grupos-musculares`, `GET /catalogs/equipamiento`, `GET/POST /catalogs/ejercicios`, `DELETE /catalogs/ejercicios/:id`, `GET/POST /routines/`, `GET/DELETE /routines/:id`), con `SUPOSICIÓN` en validaciones no especificadas (nota ≤ 500, duplicados `409`, `GLOBAL` `403`, ejercicio en uso `409`, rutina con días/ejercicios no vacíos) y comparación opaca con `String(...)`. Como `api.js` (`fieldsFrom`) solo conserva el último segmento de `loc`, `POST /routines/` reporta errores anidados sin índice y sirve de red de seguridad tras la validación por llaves en cliente.
-   - `mock/owner.js`, `mock/ownerMembers.js` y `mock/ownerPlans.js`: atienden `GET /analytics/gimnasio/dashboard` (del contrato) y las **PROPUESTAS** de `'owner'`: `GET /owner/ingresos?desde=&hasta=` (devuelve una fila por cada día del rango con ceros, máximo `MAX_RANGE_DAYS = 92`), `GET /owner/socios?estado=&q=`, `GET /owner/socios/resumen` (resuelto **antes** de `GET /owner/socios/:id`), `GET /owner/socios/:id` (solo lectura con historial de membresías, `total_pagado` en céntimos y últimas 10 visitas), `GET /owner/planes` (todos los planes con conteo `socios_vigentes`), `POST /owner/planes` (201, 409 por nombre repetido) y `PATCH /owner/planes/:id` (actualiza `precio` y/o `activo` sin tocar `monto_pagado` de membresías vendidas). Un plan desactivado deja de ofrecerse en Recepción (`listPlans` los filtra y `registerMembership` los rechaza), pero los socios vigentes conservan su membresía.
+   - `mock/owner.js`, `mock/ownerMembers.js`, `mock/ownerPlans.js` y `mock/ownerStaff.js`: atienden `GET /analytics/gimnasio/dashboard` (del contrato) y las **PROPUESTAS** de `'owner'`: `GET /owner/ingresos?desde=&hasta=` (devuelve una fila por cada día del rango con ceros, máximo `MAX_RANGE_DAYS = 92`), `GET /owner/socios?estado=&q=` (incluye `entrenador_id` y `entrenador_nombre`), `GET /owner/socios/resumen` (resuelto **antes** de `GET /owner/socios/:id`), `GET /owner/socios/:id`, `GET /owner/planes`, `POST /owner/planes`, `PATCH /owner/planes/:id` (sin tocar `monto_pagado` de membresías vendidas), y personal (`/owner/personal`, `/owner/personal/:id`, `POST /owner/personal/:id/socios` y `DELETE /owner/personal/:id/socios/:socio` devolviendo `null`/204). Reglas `SUPOSICIÓN` (`409`) en personal: documento y correo únicos; un coach con socios asignados no puede perder el rol de coach ni ser desactivado hasta reasignarlos; no se asignan socios a quien no sea coach activo. Un plan desactivado deja de ofrecerse en Recepción (`listPlans` los filtra y `registerMembership` los rechaza), pero los socios vigentes conservan su membresía.
 
 1. **`src/services/auth.js`** *(API real en `/auth/*` + parte simulada en memoria)*:
    - Adaptador `toUser(me)` (traduce `me.nombres`, `me.apellidos`, `me.contexto.rol`, `me.contexto.gimnasio_*` al objeto plano que usa la app).
@@ -483,8 +495,8 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
    - **Limitaciones del contrato actual:** no existe endpoint de edición (`PATCH`/`PUT`) ni de asignación directa; `assignRoutine` lee la plantilla (`GET /routines/:id`) y crea una copia para el socio (`POST /routines/`), es decir, **dos peticiones no atómicas**. Los IDs se comparan como texto opaco (`String(...)`).
 
 1e. **`src/services/owner.js`** *(dos módulos vía `request()`: `'analytics'` en el contrato + `'owner'` propuesta)*:
-   - Adaptadores `toDashboard`, `toIncome`, `toOwnerMember` (extiende `toMember` exportado desde `reception.js` con `registeredAt`), `toMemberSummary`, `toMemberDetail` y `toOwnerPlan`.
-   - `getDashboard()` (`GET /analytics/gimnasio/dashboard`, conmutable a API real quitando `analytics` de `VITE_MOCK_MODULES`), `getIncome({ from, to })`, `MEMBER_STATES`, `listOwnerMembers(...)`, `getMemberSummary()`, `getMemberDetail(memberId)`, `listOwnerPlans()`, `createPlan(...)` y `updatePlan(...)` (todos en `'owner'` como **PROPUESTAS**). Para Renovar/Congelar/Anular membresías reutiliza los endpoints reales de `reception.js`.
+   - Adaptadores `toDashboard`, `toIncome`, `toOwnerMember` (extiende `toMember` exportado desde `reception.js` con `registeredAt`, `coachId` y `coachName`), `toMemberSummary`, `toMemberDetail`, `toOwnerPlan` y `toStaff`.
+   - `getDashboard()` (`GET /analytics/gimnasio/dashboard`, conmutable a API real quitando `analytics` de `VITE_MOCK_MODULES`), `getIncome({ from, to })`, `MEMBER_STATES`, `listOwnerMembers(...)`, `getMemberSummary()`, `getMemberDetail(memberId)`, `listOwnerPlans()`, `createPlan(...)`, `updatePlan(...)`, `STAFF_ROLES`, `listStaff()`, `getStaffDetail(staffId)`, `createStaff(...)` (sin contraseña: la persona activa su propia cuenta con `POST /auth/activar-cuenta`), `updateStaff({ id, role, active })` (envía solo los campos `!== undefined` para que `active: false` viaje), `assignMember(...)` y `unassignMember(...)` (`method: 'DELETE'`, respuesta 204) como **PROPUESTAS** en `'owner'`. Para Renovar/Congelar/Anular membresías reutiliza los endpoints reales de `reception.js`.
 
 2. **`src/services/gym.js`** (clave `localStorage`: `'gym-billing'`):
    - Clase `GymError(code, message)`.
@@ -535,12 +547,13 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
    - `MeasurementError(code, message, fields = {})`.
    - `getProgress(userId)`, `saveMeasurement(userId, values)`, `updateMeasurement(userId, values)`, `saveWeightGoal(userId, goalKg)`, `deleteMeasurement(userId, date)`.
 
-### 5.5 Componentes reutilizables (`src/components/`, 56 archivos)
+### 5.5 Componentes reutilizables (`src/components/`, 57 archivos)
 
 #### Navegación, guardias y estructura
 - **`SessionLoader.jsx`**: pantalla de espera mientras se verifica la sesión (`Verificando tu sesión…`), con aviso tras 4 s si el servidor está despertando.
 - **`PageLoader.jsx`**: spinner centrado a alto completo usado como `fallback` de `<Suspense>` al cargar áreas lazy.
 - **`MockDataNotice.jsx`**: banner ámbar (`role="note"`) que acepta en `moduleName` un nombre o arreglo (`[moduleName].flat()`), visible cuando alguno es simulado (`names.some(isMocked)`); ofrece botón `"Reiniciar"` que confirma, importa `resetDb()` dinámicamente y recarga.
+- **`Notice.jsx`**: aviso verde compartido de éxito/estado (`role="status"`, ícono `CircleCheck` y botón `X` de cierre); devuelve `null` si no hay `message`.
 - **`OwnerHomeLink.jsx`**: enlace `"Panel del dueño"` (`compact` solo ícono en cabecera móvil; completo en sidebar) que devuelve `null` si `user.role !== ROLES.OWNER` (solo UX).
 - **`StatCard.jsx`**: tarjeta compartida de indicador (`label`, `value`, `hint`, `featured`) usada en Recepción (`Caja`) y Dueño (`DuenoPanel`, `DuenoIngresos`).
 - **`CashClosingList.jsx`**: lista compartida de cierres de caja usada en Recepción (`Caja`) y Dueño (`ClosingsSection`).
@@ -613,7 +626,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`Checkout.jsx` (`/checkout/:planId`)**: corre dentro de `FocusLayout`, monta `<CheckoutForm key={summary.plan.id}>`, integra `<CouponField>` recalculando `totalCents` derivado, genera clave única de intento por clic (`attemptKeyRef` con `crypto.randomUUID?.()` + fallback local, limpiándose solo ante `GymError` y nunca ante fallos de red) y muestra comprobante final.
 
 #### `src/areas/recepcion/` — Plataforma de Recepción (carga lazy, 9 archivos)
-- **`constants.js`**: `DOCUMENT_TYPE_OPTIONS` y re-exports de `PAYMENT_METHOD_OPTIONS` y `paymentMethodLabel` desde `../../lib/payments`.
+- **`constants.js`**: re-exports de `DOCUMENT_TYPE_OPTIONS` (`../../lib/documents`), `PAYMENT_METHOD_OPTIONS` y `paymentMethodLabel` (`../../lib/payments`).
 - **`format.js`**: re-exports de `formatMoney` (`../../lib/money`), `describeDifference` (`../../lib/cash`) y `membershipStatus` (`../../lib/membership`).
 - **`RecepcionLayout.jsx`**: marco responsive con menú lateral fijo (`lg:`, incluye `<OwnerHomeLink />`), cabecera (`<OwnerHomeLink compact />`) y barra inferior móvil de 5 pestañas (`grid-cols-5`, `shortLabel: 'Nuevo'` en "Nuevo socio", `pb-[env(safe-area-inset-bottom)]` y `min-h-14`) y `<MockDataNotice moduleName="reception" />`.
 - **`RecepcionInicio.jsx` (`/recepcion`)**: saludo al personal y cuadrícula 2×2 con accesos directos a socios, nuevo socio, pases diarios y caja del día.
@@ -632,15 +645,18 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`Rutinas.jsx` (`/coach/rutinas`)**, **`RutinaDetalle.jsx` (`/coach/rutinas/:routineId`)**, **`AssignRoutineDialog.jsx`** y **`DeleteRoutineDialog.jsx`**: lista filtrada en cliente (`Plantillas`, `Asignadas`, `Todas`), detalle de días/ejercicios, diálogo bidireccional de asignación (usa `hasTemplate` en el `useEffect` para no depender del literal `template`) y confirmación de borrado.
 - **`RutinaNueva.jsx` (`/coach/rutinas/nueva`)**: constructor inmutable de estado anidado (rutina → días → filas) usando llaves únicas `crypto.randomUUID()` creadas **solo** en fábricas/inicializador perezoso/manejadores (`updateDay`/`removeDay`/`updateExercise`/`removeExercise` operan por `key`, nunca por índice) y nombres únicos por campo (`day-<key>-*`, `ex-<key>-*`).
 
-#### `src/areas/dueno/` — Plataforma del Dueño (carga lazy, 13 archivos)
+#### `src/areas/dueno/` — Plataforma del Dueño (carga lazy, 20 archivos)
 - **`periods.js`**: `MAX_RANGE_DAYS = 92` y `periodPresets(today)` (`Este mes`, `Mes pasado`, `Últimos 30 días` en hora local).
-- **`DuenoLayout.jsx`**: marco responsive con menú lateral (`Otras áreas` vía `areasForRole`), menú inferior móvil de 4 pestañas (`Panel`, `Ingresos`, `Socios` con `end: false`, `Planes`, `auto-cols-fr grid-flow-col pb-[env(safe-area-inset-bottom)]` + `min-h-14`) y `<MockDataNotice moduleName={['analytics', 'owner', 'reception']} />`.
+- **`staff.js`**: `STAFF_ROLE_OPTIONS` (usando `roleLabel`) y `staffStatus(status)` para chips (`ACTIVO`, `PENDIENTE`, `INACTIVO`).
+- **`DuenoLayout.jsx`**: marco responsive con menú lateral (`Otras áreas` vía `areasForRole`), menú inferior móvil de 5 pestañas (`Panel`, `Ingresos`, `Socios` con `end: false`, `Planes`, `Personal` con `end: false`, usando `auto-cols-fr grid-flow-col pb-[env(safe-area-inset-bottom)]` + `min-h-14`) y `<MockDataNotice moduleName={['analytics', 'owner', 'reception']} />`.
 - **`DuenoPanel.jsx` (`/dueno`)**: saludo con `formatLongDate()` + `first-letter:uppercase`, carga independiente con `Promise.allSettled([getDashboard(), getCashSummary()])` (cada sección muestra su propio error/reintento), barra de reparto calculada con `membershipsShare` y `100 - membershipsShare`, caja de hoy y accesos a otras áreas.
 - **`DailyBars.jsx`**, **`MethodBreakdown.jsx`** y **`ClosingsSection.jsx`**: gráfico de barras apiladas con `div`s (sin librerías) + tabla `<details>` accesible, barras por método con `paymentMethodLabel` y carga autónoma de cierres (`CashClosingList`).
 - **`DuenoIngresos.jsx` (`/dueno/ingresos`)**: período en la URL con `useSearchParams` (`?desde=&hasta=`), estado `draft` `null` sin copiar parámetros en efectos, validación en cliente (`validateIncomeRange`) + errores `INVALID_DATA` de la API y `safeFormatDate` (ida y vuelta real con `toISODate` para no fallar ante fechas manipuladas en la URL).
-- **`DuenoSocios.jsx` (`/dueno/socios`)**: resumen de renovaciones (`getMemberSummary` vía `useRemoteData`, con enlaces pre-filtrados), filtros en URL (`?estado=`, ignorando valores desconocidos), búsqueda debounced (300 ms) y tarjetas `MemberCard` (`detailTo` + `MemberActionDialog`) recargando lista y resumen tras cada acción.
-- **`DuenoSocioFicha.jsx` (`/dueno/socios/:memberId`)**: ficha de solo lectura (`useRemoteData`), manejo de `NOT_FOUND` por `errorCode` sin botón Reintentar, `dateOrDash` ante fechas ausentes, historial de membresías/pagos (`periodState`), asistencia reciente y acciones (`MemberActionButtons`/`MemberActionDialog`).
-- **`DuenoPlanes.jsx` (`/dueno/planes`)**, **`PlanFormDialog.jsx`**, **`PlanPriceDialog.jsx`** y **`PlanStatusDialog.jsx`**: catálogo de planes con conteo de socios vigentes, creación (`CONFLICT` en nombre), edición de precio (sin alterar membresías ya vendidas) y confirmación al activar/desactivar (un plan desactivado deja de ofrecerse en Recepción, conservando los vigentes su membresía).
+- **`DuenoSocios.jsx` (`/dueno/socios`)**: resumen de renovaciones (`getMemberSummary` vía `useRemoteData`, con enlaces pre-filtrados), filtros en URL (`?estado=`, ignorando valores desconocidos), búsqueda debounced (300 ms), `<Notice>` y tarjetas `MemberCard` (`detailTo` + `MemberActionDialog`) recargando lista y resumen tras cada acción.
+- **`DuenoSocioFicha.jsx` (`/dueno/socios/:memberId`)**: ficha de solo lectura (`useRemoteData`), línea del coach asignado (`Coach: …` / `Sin coach asignado`), `<Notice>`, manejo de `NOT_FOUND` por `errorCode` sin botón Reintentar, `dateOrDash` ante fechas ausentes, historial de membresías/pagos (`periodState`), asistencia reciente y acciones (`MemberActionButtons`/`MemberActionDialog`).
+- **`DuenoPlanes.jsx` (`/dueno/planes`)**, **`PlanFormDialog.jsx`**, **`PlanPriceDialog.jsx`** y **`PlanStatusDialog.jsx`**: catálogo de planes con conteo de socios vigentes, `<Notice>`, creación (`CONFLICT` en nombre), edición de precio (sin alterar membresías ya vendidas) y confirmación al activar/desactivar (un plan desactivado deja de ofrecerse en Recepción, conservando los vigentes su membresía).
+- **`DuenoPersonal.jsx` (`/dueno/personal`)** y **`PersonalFormDialog.jsx`**: listado filtrado en cliente vía `?rol=` (`STAFF_ROLES`) con contadores sobre el total, `<Notice>` y alta sin contraseña (`validateStaff`, mapeo de `CONFLICT` e `INVALID_DATA`); la persona activa luego su cuenta vía `/auth/activar-cuenta`.
+- **`DuenoPersonalFicha.jsx` (`/dueno/personal/:staffId`)**, **`PersonalRoleDialog.jsx`**, **`PersonalStatusDialog.jsx`** y **`AssignMembersDialog.jsx`**: ficha con `NOT_FOUND` sin reintento, aviso ámbar para cuentas `PENDIENTE`, cambio de rol, quitar/devolver acceso (botón bloqueado y `409` en API si es coach con socios asignados), y asignación/desasignación de socios para coaches con liberación de `busyId` en `finally`.
 
 ---
 
@@ -651,7 +667,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 | Clave | Archivo dueño | Qué guarda y estructura |
 |---|---|---|
 | `gym-token` | `src/lib/token.js` | Token JWT (`access_token`) de la API real. Se borra en `logout()` o al recibir 401/403 (excepción documentada en §9.3). |
-| `gym-mock-db` | `src/services/mock/db.js` | Base de datos simulada compartida entre plataformas de personal (`{ version: 7, plans, socios, pases, congelamientos, cierres, asistencias, notas_coach, grupos_musculares, equipamiento, ejercicios, rutinas }`, con `fecha_registro`, historial de pagos, `entrenador_id`, `objetivo` y `medidas` en `socios`) y respaldo `memoryDb` en memoria. |
+| `gym-mock-db` | `src/services/mock/db.js` | Base de datos simulada compartida entre plataformas de personal (`{ version: 8, plans, socios, personal, pases, congelamientos, cierres, asistencias, notas_coach, grupos_musculares, equipamiento, ejercicios, rutinas }`, con `personal` sin contraseñas, `fecha_registro`, historial de pagos, `entrenador_id`, `objetivo` y `medidas` en `socios`) y respaldo `memoryDb` en memoria. |
 | `gym-session` | `src/lib/session.js` | Sesión activa en **modo simulado (`USE_MOCK`)**: `{ id, firstName, lastName, email, role, gym }`. Se borra en `logout()` y al iniciar sesión con API real. |
 | `gym-billing` | `src/services/gym.js` | Mapa por `userId`: `{ [userId]: { membership: { planId, plan, endDate } \| null, payments: [{ id, date, planName, amountCents, couponCode?, discountCents?, method, status }], idempotency?: { [key]: { payment, membership } } } }`. |
 | `gym-profile` | `src/services/profile.js` | Mapa por `userId`: `{ [userId]: { firstName, lastName, phone } }`. |
@@ -740,6 +756,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 - **Plataforma del Coach — parte 2: Ejercicios y Rutinas (Lección 16):** módulo `training` independiente (`services/training.js`, `services/mock/training.js`, conmutable vía `VITE_MOCK_MODULES` porque sí existe en el contrato), `NOT_HANDLED` movido a `helpers.js`, `MockDataNotice` multi-módulo, `db.js` v5 (catálogos, 17 ejercicios, 3 rutinas), rutas lazy `/coach/ejercicios`, `/coach/rutinas`, `/coach/rutinas/nueva` (antes de `:routineId`) y `/coach/rutinas/:routineId`, menú inferior de 4 pestañas, sección `MemberRoutines` en ficha, constructor inmutable por llaves propias (`RutinaNueva`) y asignación mediante lectura + copia en 2 peticiones no atómicas (sin endpoint de edición ni asignación directa en el contrato).
 - **Plataforma del Dueño — parte 1: Panel e Ingresos (Lección 17):** piezas compartidas extraídas desde Recepción (`lib/{cash,payments,text}.js`, `lib/money.js` `formatMoney`, `components/{StatCard,CashClosingList}.jsx`, `mock/payments.js` como fuente única `listPayments`/`paymentsOf`), `db.js` v6 con historial de pagos (`membresias[0]` ya no es la actual → `currentMembership`), `OwnerHomeLink` en Recepción/Coach, `GYM_OWNER` redirigido directo a `/dueno`, rutas lazy `/dueno` y `/dueno/ingresos`, módulos `analytics` (contrato real) y `owner` (propuesta), Panel con `Promise.allSettled` e Ingresos con período en `useSearchParams`, `safeFormatDate` y gráfico de `div`s sin librerías.
 - **Plataforma del Dueño — parte 2: Socios y Planes (Lección 18):** piezas de socios compartidas en `components/members/` (`RenewDialog`, `FreezeDialog`, `CancelDialog`, `usePlans`, `MemberActionButtons`, `MemberActionDialog`, `MemberCard`), hook `useRemoteData`, `toSearchItem` movido a `helpers.js`, `db.js` v7 (`fecha_registro`), `mock/ownerMembers.js` y `mock/ownerPlans.js` (endpoints propuestos en `'owner'`), rutas lazy `/dueno/socios`, `/dueno/socios/:memberId` y `/dueno/planes`, menú del Dueño de 4 pestañas, filtros `?estado=` en URL, ficha con historial de pagos/asistencia, y gestión de planes (desactivar oculta en Recepción conservando vigentes; editar precio no modifica ventas pasadas).
+- **Plataforma del Dueño — parte 3: Personal (Lección 19):** piezas compartidas (`components/Notice.jsx`, `lib/documents.js`, `validatePerson` interna en `validators.js`), `db.js` v8 (`personal`, estado deducido de `activo` y `activada`, sin contraseñas: cada persona activa su cuenta vía `POST /auth/activar-cuenta`), `mock/ownerStaff.js` y `entrenador_id`/`entrenador_nombre` en `mock/ownerMembers.js` (endpoints propuestos `/owner/personal…`), rutas lazy `/dueno/personal` y `/dueno/personal/:staffId`, menú de 5 pestañas en `DuenoLayout`, filtros `?rol=` en URL, alta/rol/acceso (regla `409` para coach con socios), asignación de socios desde ficha del coach y línea del coach en `DuenoSocioFicha`.
 - **Inicio y Notificaciones:** dashboard por secciones independientes (`MembershipSection`, `NextClassSection`, `RoutineSection`), esqueletos, pull-to-refresh táctil + botón manual y bandeja `/notificaciones`.
 - **Clases y Reservas:** selector de 7 días y filtro de disciplina en URL, `DetalleClase`, `MisReservas` (Próximas/Historial), `ReservationsContext`, lista de espera, límite semanal (3), cruce horario, bloqueo de clases iniciadas, cancelación con confirmación previa y manejo de carrera.
 - **Rutina e Historial:** plan semanal de 6 días + descanso (`?dia=`), racha semanal, series completadas, peso levantado (kg) con referencia previa, protección ante cambio de día sin guardar e historial (`/rutina/historial`).
