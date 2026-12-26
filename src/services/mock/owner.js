@@ -4,6 +4,7 @@ import { loadDb } from './db'
 import { currentMembership, invalid, ISO_DATE, isRealDate, NOT_HANDLED } from './helpers'
 import { handleOwnerMembersRoute } from './ownerMembers'
 import { handleOwnerPlansRoute } from './ownerPlans'
+import { handleOwnerStaffRoute } from './ownerStaff'
 import { listPayments } from './payments'
 
 // Rutas simuladas del Dueño.
@@ -101,8 +102,10 @@ export function handleOwnerRoute(route, url, body) {
   if (route === 'GET /analytics/gimnasio/dashboard') return dashboard()
   if (route === 'GET /owner/ingresos') return income(url)
 
-  // Socios y planes viven en sus propios archivos: se les pregunta uno tras otro
+  // Socios, planes y personal viven en sus propios archivos: se les pregunta uno tras otro
   const members = handleOwnerMembersRoute(route, url)
   if (members !== NOT_HANDLED) return members
-  return handleOwnerPlansRoute(route, body)
+  const plans = handleOwnerPlansRoute(route, body)
+  if (plans !== NOT_HANDLED) return plans
+  return handleOwnerStaffRoute(route, body)
 }

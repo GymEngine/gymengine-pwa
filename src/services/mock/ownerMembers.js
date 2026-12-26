@@ -32,8 +32,15 @@ function matchesState(state, wanted) {
   return state === wanted
 }
 
+// El coach asignado (lección 19) también viaja con el socio: la pantalla de Personal y la ficha lo muestran
 function memberItem(db, socio) {
-  return { ...toSearchItem(db, socio), fecha_registro: socio.fecha_registro }
+  const coach = socio.entrenador_id != null ? db.personal.find((person) => String(person.id) === String(socio.entrenador_id)) : null
+  return {
+    ...toSearchItem(db, socio),
+    fecha_registro: socio.fecha_registro,
+    entrenador_id: coach?.id ?? null,
+    entrenador_nombre: coach ? `${coach.nombres} ${coach.apellidos}` : null,
+  }
 }
 
 // ---------- GET /owner/socios?estado=&q= ----------
