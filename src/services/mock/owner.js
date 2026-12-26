@@ -2,6 +2,8 @@ import { addDays, daysBetween, todayISO } from '../../lib/dates'
 import { centsToText } from '../../lib/money'
 import { loadDb } from './db'
 import { currentMembership, invalid, ISO_DATE, isRealDate, NOT_HANDLED } from './helpers'
+import { handleOwnerMembersRoute } from './ownerMembers'
+import { handleOwnerPlansRoute } from './ownerPlans'
 import { listPayments } from './payments'
 
 // Rutas simuladas del Dueño.
@@ -95,8 +97,12 @@ function income(url) {
 }
 
 // ---------- Tabla de rutas ----------
-export function handleOwnerRoute(route, url) {
+export function handleOwnerRoute(route, url, body) {
   if (route === 'GET /analytics/gimnasio/dashboard') return dashboard()
   if (route === 'GET /owner/ingresos') return income(url)
-  return NOT_HANDLED
+
+  // Socios y planes viven en sus propios archivos: se les pregunta uno tras otro
+  const members = handleOwnerMembersRoute(route, url)
+  if (members !== NOT_HANDLED) return members
+  return handleOwnerPlansRoute(route, body)
 }
