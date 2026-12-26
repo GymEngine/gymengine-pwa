@@ -1,13 +1,11 @@
 import { ApiError } from '../api'
 import { addDays, todayISO } from '../../lib/dates'
 import { COACH_ID, loadDb, saveDb, uuid } from './db'
-import { activeFreeze, currentMembership, invalid, isRealDate, normalize } from './helpers'
+import { activeFreeze, currentMembership, invalid, isRealDate, NOT_HANDLED, normalize } from './helpers'
 
 // Rutas simuladas del Coach. TODAS son PROPUESTAS: el contrato actual de la API no tiene endpoints de Coach.
 // SUPOSICIÓN: aquí "mis socios" son los que tienen entrenador_id = COACH_ID, sea quien sea el coach que inició sesión.
 // La API real lo sacará del token.
-
-export const NOT_HANDLED = Symbol('not-handled')
 
 function visitsOf(db, userId) {
   return db.asistencias
