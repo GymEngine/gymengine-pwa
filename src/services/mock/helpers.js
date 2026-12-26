@@ -44,3 +44,6 @@ export function isRealDate(text) {
   const [year, month, day] = text.split('-').map(Number)
   return toISODate(new Date(year, month - 1, day)) === text
 }
+
+// Valor único que significa "esta ruta no es de mi módulo" (un Symbol no se puede confundir con ningún dato real)
+export const NOT_HANDLED = Symbol('not-handled')

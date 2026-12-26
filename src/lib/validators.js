@@ -170,3 +170,73 @@ export function validateCoachNote(values) {
   if (text.length > 500) return { text: 'Máximo 500 caracteres' }
   return {}
 }
+
+export function validateExercise(values) {
+  const errors = {}
+  const name = values.name.trim()
+  if (name.length < 2) errors.name = 'Escribe el nombre (mínimo 2 letras)'
+  else if (name.length > 120) errors.name = 'Máximo 120 caracteres'
+
+  if (!values.groupId) errors.groupId = 'Elige el grupo muscular'
+
+  // El enlace del video es opcional, pero si lo escribes debe ser una dirección web válida (http o https)
+  const videoUrl = values.videoUrl.trim()
+  if (videoUrl) {
+    try {
+      const { protocol } = new URL(videoUrl)
+      if (protocol !== 'http:' && protocol !== 'https:') errors.videoUrl = 'El enlace debe empezar con http:// o https://'
+    } catch {
+      errors.videoUrl = 'Ese enlace no parece válido'
+    }
+  }
+
+  if (values.technicalNote.trim().length > 500) errors.technicalNote = 'Máximo 500 caracteres'
+  return errors
+}
+
+// Los errores de la rutina llevan como nombre la "llave" de cada día y de cada ejercicio (day-LLAVE-name, ex-LLAVE-sets…):
+// así la pantalla encuentra el error que le toca aunque haya muchos días y filas.
+export function validateRoutine(values) {
+  const errors = {}
+  const name = values.name.trim()
+  if (name.length < 2) errors.name = 'Ponle un nombre (mínimo 2 letras)'
+  else if (name.length > 120) errors.name = 'Máximo 120 caracteres'
+
+  if (!values.isTemplate) {
+    if (!values.memberId) errors.memberId = 'Elige a qué socio se la asignas'
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startsAt)) errors.startsAt = 'Elige la fecha de inicio'
+  }
+
+  if (values.days.length === 0) errors.days = 'Agrega al menos un día'
+
+  for (const day of values.days) {
+    const dayName = day.name.trim()
+    if (dayName.length < 2) errors[`day-${day.key}-name`] = 'Nombre del día (mínimo 2 letras)'
+    else if (dayName.length > 100) errors[`day-${day.key}-name`] = 'Máximo 100 caracteres'
+
+    if (day.exercises.length === 0) errors[`day-${day.key}-exercises`] = 'Agrega al menos un ejercicio'
+
+    for (const row of day.exercises) {
+      const base = `ex-${row.key}`
+      if (!row.exerciseId) errors[`${base}-exerciseId`] = 'Elige un ejercicio'
+
+      const sets = Number(row.sets)
+      if (row.sets.trim() === '' || !Number.isInteger(sets) || sets < 1 || sets > 20) errors[`${base}-sets`] = '1 a 20'
+
+      if (row.reps.trim() === '') errors[`${base}-reps`] = 'Ej.: 10 u 8-12'
+      else if (row.reps.trim().length > 20) errors[`${base}-reps`] = 'Muy largo'
+
+      const rest = Number(row.rest)
+      if (row.rest.trim() === '' || !Number.isInteger(rest) || rest < 0 || rest > 600) errors[`${base}-rest`] = '0 a 600'
+    }
+  }
+  return errors
+}
+
+// Asignar: falta elegir al socio o la plantilla (lo que no esté fijo) y la fecha de inicio
+export function validateAssignment(values) {
+  const errors = {}
+  if (!values.choiceId) errors.choiceId = 'Elige una opción'
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(values.startsAt)) errors.startsAt = 'Elige la fecha de inicio'
+  return errors
+}

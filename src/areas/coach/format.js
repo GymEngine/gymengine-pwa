@@ -20,3 +20,17 @@ export function formatChange(from, to, unit) {
   if (delta === 0) return 'Sin cambios'
   return `${delta > 0 ? '+' : '−'}${Math.abs(delta).toFixed(1)} ${unit}`
 }
+
+// 90 -> "1 min 30 s", 60 -> "1 min", 45 -> "45 s", 0 -> "Sin descanso"
+export function formatRest(seconds) {
+  if (seconds === null || seconds === undefined) return '—'
+  if (seconds === 0) return 'Sin descanso'
+  if (seconds < 60) return `${seconds} s`
+  const rest = seconds % 60
+  return rest === 0 ? `${seconds / 60} min` : `${Math.floor(seconds / 60)} min ${rest} s`
+}
+
+// "3 × 8-10"
+export function describeSets(row) {
+  return `${row.sets} × ${row.reps || '—'}`
+}
