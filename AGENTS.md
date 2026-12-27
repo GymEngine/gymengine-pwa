@@ -1,4 +1,4 @@
-# AGENTS.md — GymEngine (frontend cliente)
+# AGENTS.md — GymEngine (frontend)
 
 > Guía maestra y mapa de arquitectura para agentes de código (Antigravity u otros). **Léela completa antes de tocar el repositorio.** Cada tarea llega como un **encargo (prompt) en el chat**. Si este archivo contradice el encargo, **manda el encargo**; si contradice lo que ves en el código real, **detente y repórtalo** en vez de improvisar.
 
@@ -37,7 +37,7 @@ Aplicación web progresiva (mobile-first) de un **gimnasio**, diseñada con arqu
 | `package.json` | Scripts (`dev`, `build`, `lint`, `preview`) y dependencias del proyecto. |
 | `vite.config.js` | Configuración de Vite con plugins `react()` y `tailwindcss()`. |
 | `eslint.config.js` | Configuración plana (Flat Config) de ESLint para JS/JSX en navegador, hooks de React y Fast Refresh. |
-| `index.html` | Documento HTML base (`lang="es"`, fondo `bg-brand-50`, título `GymEngine`, monta `/src/main.jsx` en `#root`). |
+| `index.html` | Documento HTML base (`lang="es"`, `theme-color="#7c5cfc"`, fondo `bg-brand-50`, título actual `gym-app`, sin `viewport-fit=cover`, monta `/src/main.jsx` en `#root`). |
 | `.gitignore` | Ignora `node_modules`, `dist`, `dist-ssr`, `*.local`, logs y `.env` / `.env.*` (conservando `.env.example`). |
 | `.env.example` | Plantilla de variables de entorno: `VITE_API_URL` (sin barra final), `# VITE_GYM_CODE=` opcional y `VITE_MOCK_MODULES=reception,coach,training,analytics,owner`. `.env` nunca se sube a Git. En desarrollo sin `VITE_API_URL` se activa automáticamente el modo simulado (`USE_MOCK`). Para pasar un módulo (p. ej. `reception`, `training` o `analytics`) a la API real, quita su nombre de `VITE_MOCK_MODULES` en `.env` y reinicia Vite. |
 | `AGENTS.md` | Este documento de referencia para agentes y desarrolladores. |
@@ -167,7 +167,7 @@ src/
 │   ├── session.js                            # Lectura/escritura/borrado seguro de sesión simulada en localStorage
 │   ├── text.js                               # Helpers compartidos de texto (plural)
 │   ├── token.js                              # Lectura/escritura/borrado seguro del JWT (gym-token) en localStorage
-│   └── validators.js                         # Validadores de login, activación, email, socio, Coach, ejercicios, rutinas e ingresos
+│   └── validators.js                         # Validadores de login, activación, email, socio, Coach, ejercicios, rutinas, ingresos, planes y personal
 ├── services/
 │   ├── api.js                                # Cliente HTTP fetch con timeout (45s), ApiError por código y manejo 401
 │   ├── config.js                             # Lectura de VITE_MOCK_MODULES e isMocked(moduleName)
@@ -176,7 +176,7 @@ src/
 │   │   ├── coach.js                          # Endpoints simulados del Coach (PROPUESTAS sin contrato aún)
 │   │   ├── db.js                             # Base de datos simulada compartida en localStorage ('gym-mock-db')
 │   │   ├── helpers.js                        # Validación, NOT_HANDLED y helpers puros compartidos del router simulado
-│   │   ├── owner.js                          # Router de rutas simuladas del Dueño (dashboard contrato + ingresos/socios/planes propuestos)
+│   │   ├── owner.js                          # Router de rutas simuladas del Dueño (dashboard contrato + ingresos/socios/planes/personal propuestos)
 │   │   ├── ownerMembers.js                   # Endpoints simulados de socios y renovaciones del Dueño (PROPUESTAS)
 │   │   ├── ownerPlans.js                     # Endpoints simulados de gestión de planes del Dueño (PROPUESTAS)
 │   │   ├── ownerStaff.js                     # Endpoints simulados de personal y asignación de socios del Dueño (PROPUESTAS)
@@ -185,7 +185,7 @@ src/
 │   │   └── training.js                       # Endpoints simulados de ejercicios y rutinas (contrato real /catalogs/* y /routines/*)
 │   ├── coach.js                              # Adaptadores ES→EN y llamadas del Coach (PROPUESTAS vía request)
 │   ├── owner.js                              # Adaptadores ES→EN y llamadas del Dueño (módulos 'analytics' y 'owner')
-│   ├── reception.js                          # Adaptadores ES→EN y llamadas de Recepción (listPlans, searchMembers, createMember)
+│   ├── reception.js                          # Adaptadores ES→EN y llamadas de Recepción (planes, socios, membresías, pases diarios y caja)
 │   ├── training.js                           # Adaptadores ES→EN y llamadas de ejercicios/rutinas (módulo 'training' vía request)
 │   ├── attendance.js                         # Consultas de asistencias, racha semanal y progreso semanal (solo lectura)
 │   ├── auth.js                               # Login/activación/sesión con API real + mock (incl. personal), recuperación y cambio de clave
@@ -297,7 +297,7 @@ src/
 | Zona / Guardia | Layout | Ruta | Componente | Notas clave |
 |---|---|---|---|---|
 | Pública (`GuestOnly`) | `AuthLayout` interno | `/login` | `Login` | Si ya hay sesión activa, redirige a `homeForRole(user.role)`. |
-| Pública (`GuestOnly`) | `AuthLayout` interno | `/activar-cuenta` | `ActivarCuenta` | Activación de cuenta de socio + Ley 29733. Si ya hay sesión, redirige según rol. |
+| Pública (`GuestOnly`) | `AuthLayout` interno | `/activar-cuenta` | `ActivarCuenta` | Activación de cuenta (socios o personal pendiente) + Ley 29733. Si ya hay sesión, redirige según rol. |
 | Redirección heredada | — | `/registro` | `Navigate` | Redirige (`replace`) a `/activar-cuenta`. |
 | Pública libre | Sin layout | `/` | `Bienvenida` | Accesible siempre. |
 | Pública libre | `AuthLayout` interno | `/recuperar` | `Recuperar` | Accesible con o sin sesión. |
@@ -324,20 +324,20 @@ src/
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/notificaciones` | `Notificaciones` | Pantalla completa sin barra inferior. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | Sin `AppShell` | `/qr` | `Qr` | Pensada para mostrar el pase de entrada sin distracciones. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` (`TabBar` + `ReservationsProvider`) | `/inicio` | `Inicio` | Pestaña 1 de `TabBar`. |
-| Privada (`RequireAuth`) | `AppShell` | `/clases` | `Clases` | Pestaña 2. Usa `?dia=YYYY-MM-DD&tipo=<id>`. |
-| Privada (`RequireAuth`) | `AppShell` | `/clases/mis-reservas` | `MisReservas` | Ruta estática (gana sobre `:sesionId`). |
-| Privada (`RequireAuth`) | `AppShell` | `/clases/:sesionId` | `DetalleClase` | Valida `:sesionId` numérico positivo. |
-| Privada (`RequireAuth`) | `AppShell` | `/rutina` | `Rutina` | Pestaña 3. Usa `?dia=lun..dom`. |
-| Privada (`RequireAuth`) | `AppShell` | `/rutina/historial` | `Historial` | Subpantalla con `PageHeader` hacia `/rutina`. |
-| Privada (`RequireAuth`) | `AppShell` | `/progreso` | `Progreso` | Pestaña 4. Usa `?metrica=peso\|grasa\|cintura&rango=30\|90`. |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil` | `Perfil` | Pestaña 5. Menú de 6 secciones. |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/editar` | `EditarPerfil` | Edición de datos básicos con confirmación si hay cambios sin guardar. |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/membresia` | `Membresia` | Estado actual + catálogo de planes marcando el plan vigente. |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/pagos` | `Pagos` | Historial cronológico inverso filtrable con `?metodo=tarjeta\|yape`. |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/pagos/:pagoId` | `PagoDetalle` | Comprobante individual (solo del usuario autenticado). |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/asistencias` | `Asistencias` | Progreso semanal, racha, visitas y calendario mensual (`?mes=YYYY-MM`). |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/seguridad` | `Seguridad` | Cambio de contraseña con medidor, requisitos y bloqueo temporal. |
-| Privada (`RequireAuth`) | `AppShell` | `/perfil/privacidad` | `Privacidad` | Información de datos, consentimientos, descarga JSON y borrado a 30d. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/clases` | `Clases` | Pestaña 2. Usa `?dia=YYYY-MM-DD&tipo=<id>`. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/clases/mis-reservas` | `MisReservas` | Ruta estática (gana sobre `:sesionId`). |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/clases/:sesionId` | `DetalleClase` | Valida `:sesionId` numérico positivo. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/rutina` | `Rutina` | Pestaña 3. Usa `?dia=lun..dom`. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/rutina/historial` | `Historial` | Subpantalla con `PageHeader` hacia `/rutina`. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/progreso` | `Progreso` | Pestaña 4. Usa `?metrica=peso\|grasa\|cintura&rango=30\|90`. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil` | `Perfil` | Pestaña 5. Menú de 6 secciones. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/editar` | `EditarPerfil` | Edición de datos básicos con confirmación si hay cambios sin guardar. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/membresia` | `Membresia` | Estado actual + catálogo de planes marcando el plan vigente. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/pagos` | `Pagos` | Historial cronológico inverso filtrable con `?metodo=tarjeta\|yape`. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/pagos/:pagoId` | `PagoDetalle` | Comprobante individual (solo del usuario autenticado). |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/asistencias` | `Asistencias` | Progreso semanal, racha, visitas y calendario mensual (`?mes=YYYY-MM`). |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/seguridad` | `Seguridad` | Cambio de contraseña con medidor, requisitos y bloqueo temporal. |
+| Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `AppShell` | `/perfil/privacidad` | `Privacidad` | Información de datos, consentimientos, descarga JSON y borrado a 30d. |
 | Privada (`RequireAuth` + `RequireRole [MEMBER]`) | `FocusLayout` (sin `TabBar`) | `/checkout/:planId` | `Checkout` | Flujo crítico de pago sin barra inferior, con cupón e idempotencia. |
 | Comodín | Sin layout | `*` | `NotFound` | Pantalla 404 con enlace a `/inicio`. |
 
@@ -349,9 +349,9 @@ src/
 
 - **`src/main.jsx`**: importa `@fontsource-variable/plus-jakarta-sans`, `./index.css` y monta `<StrictMode><App /></StrictMode>` sobre `#root`.
 - **`src/index.css`**: importa Tailwind v4 (`@import "tailwindcss"`), define en `@theme` la fuente `--font-sans` y la paleta oficial (`--color-brand-50: #f7f4ff`, `brand-100: #ede6ff`, `brand-500: #7c3aed`, `brand-600: #6d28d9`, `brand-700: #5b21b6`, `--color-accent-400: #a3e635`, `accent-500: #84cc16`), suavizado tipográfico global y la animación `@keyframes sheet-up` para `dialog[open]` respetando `prefers-reduced-motion: reduce`.
-- **`src/layouts/AppShell.jsx`**: envuelve las pantallas principales en `<ReservationsProvider>`, centra el contenido en `mx-auto min-h-dvh max-w-md bg-brand-50 pb-24`, renderiza `<Outlet />` y fija `<TabBar />` abajo.
+- **`src/layouts/AppShell.jsx`**: envuelve las pantallas principales del socio en `<ReservationsProvider>`, centra el contenido en `mx-auto min-h-dvh max-w-md px-4 pt-8 pb-28` (`bg-brand-50` vive en `<body>` de `index.html`), renderiza `<Outlet />` y fija `<TabBar />` abajo.
 - **`src/layouts/AuthLayout.jsx`**: recibe `{ title, subtitle, children, backTo = '/' }`. Muestra botón circular superior para regresar, `h1` grande y contenedor `max-w-md` para login, registro y recuperar clave.
-- **`src/layouts/FocusLayout.jsx`**: contenedor limpio `mx-auto min-h-dvh max-w-md bg-brand-50` con `<Outlet />` y **sin** `TabBar` ni `ReservationsProvider`. Reservado para flujos críticos donde no queremos navegación lateral (`/checkout/:planId`).
+- **`src/layouts/FocusLayout.jsx`**: contenedor limpio `mx-auto min-h-dvh max-w-md px-4 pt-8 pb-10` con `<Outlet />` y **sin** `TabBar` ni `ReservationsProvider`. Reservado para flujos críticos donde no queremos navegación lateral (`/checkout/:planId`).
 
 ### 5.2 Contextos y Hooks personalizados (`src/context/` y `src/hooks/`)
 
@@ -397,7 +397,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 
 - **`src/lib/session.js`**: encapsula `localStorage` bajo la clave `'gym-session'` con `try/catch` (usada únicamente en modo simulado `USE_MOCK`). Exporta `loadSession()`, `saveSession(user)` y `clearSession()`.
 - **`src/lib/token.js`**: único punto de acceso a `'gym-token'` en `localStorage` (con `try/catch`). Exporta `getToken()`, `setToken(token)` y `clearToken()`.
-- **`src/lib/roles.js`**: define `ROLES` (`MEMBER`, `RECEPTIONIST`, `TRAINER`, `OWNER: 'GYM_OWNER'`), `roleLabel(role)`, `homeForRole(role)` (**cambio de comportamiento:** `MEMBER` → `'/inicio'`, `RECEPTIONIST` → `'/recepcion'`, `TRAINER` → `'/coach'`, otros → `'/panel'`), y las áreas de personal (`AREAS` con `/recepcion` y `/coach`, `areasForRole(role)`, `rolesForArea(path)`).
+- **`src/lib/roles.js`**: define `ROLES` (`MEMBER`, `RECEPTIONIST`, `TRAINER`, `OWNER: 'GYM_OWNER'`), `roleLabel(role)`, `homeForRole(role)` (`MEMBER` → `'/inicio'`, `RECEPTIONIST` → `'/recepcion'`, `TRAINER` → `'/coach'`, `OWNER` (`'GYM_OWNER'`) → `'/dueno'`, otros → `'/panel'`), y las áreas de personal (`AREAS` con `/recepcion`, `/coach` y `/dueno`, `areasForRole(role)`, `rolesForArea(path)`).
 - **`src/lib/membership.js`**: lógica compartida de estado de membresía extraída desde Recepción sin cambios (`EXPIRING_SOON_DAYS = 7` y `membershipStatus(member)` con 5 estados: `NONE`, `FROZEN`, `EXPIRED`, `EXPIRING`, `ACTIVE` vía `daysUntil`; `recepcion/format.js` la re-exporta para mantener compatibilidad).
 - **`src/lib/dates.js`**: manejo seguro de fechas en zona horaria **local** y formato `es-PE` (**prohibido** usar `new Date().toISOString().slice(0, 10)` para "hoy" porque usa UTC y en Perú UTC−5 daría mañana tras las 7 p. m.):
   - `parseDate(isoDate)`: convierte `'YYYY-MM-DD'` a `new Date(year, month - 1, day)` en medianoche local (**prohibido** usar `new Date('YYYY-MM-DD')` directo porque interpreta UTC y desfasa un día en América).
@@ -553,9 +553,9 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`SessionLoader.jsx`**: pantalla de espera mientras se verifica la sesión (`Verificando tu sesión…`), con aviso tras 4 s si el servidor está despertando.
 - **`PageLoader.jsx`**: spinner centrado a alto completo usado como `fallback` de `<Suspense>` al cargar áreas lazy.
 - **`MockDataNotice.jsx`**: banner ámbar (`role="note"`) que acepta en `moduleName` un nombre o arreglo (`[moduleName].flat()`), visible cuando alguno es simulado (`names.some(isMocked)`); ofrece botón `"Reiniciar"` que confirma, importa `resetDb()` dinámicamente y recarga.
-- **`Notice.jsx`**: aviso verde compartido de éxito/estado (`role="status"`, ícono `CircleCheck` y botón `X` de cierre); devuelve `null` si no hay `message`.
+- **`Notice.jsx`**: aviso verde compartido de éxito/estado (`role="status"`, ícono `CircleCheck` y botón `X` de cierre); devuelve `null` si no hay `message`. Usado actualmente en el área del Dueño (`DuenoSocios`, `DuenoSocioFicha`, `DuenoPlanes`, `DuenoPersonal`, `DuenoPersonalFicha`); Recepción y Coach aún mantienen bloques inline equivalentes.
 - **`OwnerHomeLink.jsx`**: enlace `"Panel del dueño"` (`compact` solo ícono en cabecera móvil; completo en sidebar) que devuelve `null` si `user.role !== ROLES.OWNER` (solo UX).
-- **`StatCard.jsx`**: tarjeta compartida de indicador (`label`, `value`, `hint`, `featured`) usada en Recepción (`Caja`) y Dueño (`DuenoPanel`, `DuenoIngresos`).
+- **`StatCard.jsx`**: tarjeta compartida de indicador (`label`, `value`, `hint`, `featured`) usada en Recepción (`Caja`) y Dueño (`DuenoPanel`, `DuenoIngresos`, `DuenoSocios`, `DuenoSocioFicha`).
 - **`CashClosingList.jsx`**: lista compartida de cierres de caja usada en Recepción (`Caja`) y Dueño (`ClosingsSection`).
 - **`src/components/members/`** *(piezas compartidas de socios entre Recepción y Dueño; no importan de `src/areas/`)*: `RenewDialog.jsx`, `FreezeDialog.jsx`, `CancelDialog.jsx`, `usePlans.js`, `MemberActionButtons.jsx` (Renovar siempre; Congelar/Anular solo con `membershipId`), `MemberActionDialog.jsx` (diccionario `DIALOGS`) y `MemberCard.jsx` (acepta prop opcional `detailTo` para mostrar `"Ver ficha"` en el Dueño).
 - **`RequireAuth.jsx`**: espera `isCheckingSession` (`SessionLoader`), muestra `ErrorState` con `Reintentar` si falló la red (`sessionError`), redirige a `/` si `loggedOut`, o a `/login` con `state={{ from: location }}` si no hay `user`; con sesión renderiza `<Outlet />`.
@@ -575,7 +575,7 @@ Ningún archivo en `src/lib/` hace llamadas de red ni depende de React:
 - **`DeleteAccountSheet.jsx`**: hoja modal sobre `BottomSheet` (`{ open, userId, membershipEndDate, onClose, onRequested }`) que monta `DeleteContent` solo cuando `open` es `true`, exige escribir `ELIMINAR` (case-insensitive) y muestra `<p role="note">` ámbar si `membershipEndDate` existe.
 
 #### Formularios de cuenta, genéricos y accesibles
-- **`FormField.jsx`**: campo usado en `Login`, `ActivarCuenta`, `Recuperar` y `NuevoSocio` (con toggle de contraseña y `aria-invalid`/`aria-describedby`).
+- **`FormField.jsx`**: campo usado en Auth (`Login`, `ActivarCuenta`, `Recuperar`) y en formularios/diálogos de Recepción, Coach y Dueño (con toggle de contraseña y `aria-invalid`/`aria-describedby`).
 - **`SelectField.jsx`**: lista desplegable accesible (`options: [{ value, label }]`) con aspecto idéntico a `FormField`, `ChevronDown` y `aria-invalid`/`aria-describedby`.
 - **`TextField.jsx`**: campo controlado reutilizable `{ label, optional = false, hint, error, endAction = null, ...inputProps }` que usa `useId()`, combina `hint` + `error` en `aria-describedby` y reserva espacio (`pr-14`) cuando recibe `endAction`.
 - **`PasswordField.jsx`**: envuelve `TextField` con estado local `isVisible` y botón `type="button"` (`size-11`, `Eye`/`EyeOff`, `aria-pressed`, `aria-label`) independiente por campo.
@@ -698,13 +698,13 @@ Todo acceso a `localStorage` va en `try/catch`:
   3. Vacío (`null` o `length === 0`) → `EmptyCard` con acción clara.
   4. Datos → contenido atenuado con `opacity-60 transition-opacity` cuando `isRefreshing` es `true`.
 - **Mutaciones / acciones y errores de API:** estado `isSubmitting` deshabilitando `<fieldset>` o botón, `try / catch / finally`, decisión estricta por **`error.code`** (nunca por el texto de `error.message`) y recarga (`reload()`) cuando aplique.
-- **Estado en la URL:** filtros y vistas compartibles (`?dia=`, `?tipo=`, `?metrica=`, `?rango=`, `?metodo=`, `?mes=`) en `useSearchParams`, clonando `new URLSearchParams(searchParams)`, borrando parámetros por defecto para mantener URLs limpias, usando `{ replace: true }` y **validando siempre** el valor leído.
+- **Estado en la URL:** filtros, rangos y vistas compartibles (`?dia=`, `?tipo=`, `?metrica=`, `?rango=`, `?metodo=`, `?mes=`, `?desde=`, `?hasta=`, `?estado=`, `?rol=`) en `useSearchParams`, clonando cuando convenga, omitiendo valores por defecto para mantener URLs limpias y **validando siempre** el valor leído.
 
 ---
 
 ## 8. Diseño, UX (mobile-first) y accesibilidad
 
-- **Móvil primero:** pensado para **360–430 px**; centrado en `max-w-md` en escritorio.
+- **Móvil primero y escritorio por ámbito:** la **app del socio** se centra en `max-w-md` (~360–430 px). Las **plataformas de personal** se diseñan primero para 360 px con barra inferior móvil (`pb-[env(safe-area-inset-bottom)]`) y se expanden en pantallas grandes: Coach a `max-w-3xl`; Recepción y Dueño con menú lateral fijo (`lg:pl-64`) y contenido `max-w-5xl`.
 - **Paleta estricta (`src/index.css`):** `brand-50/100/500/600/700`, `accent-400/500`, `slate-*`, `emerald-*` (éxito/activo/cumplido), `amber-*` (advertencia preventiva/por vencer) y `red-*` (error/destructivo).
 - **Táctil y tipografía:** áreas ≥ **44×44 px** (`min-h-11` / `size-11`), feedback `active:scale-95` / `active:scale-[0.98]`, fuente mínima **16 px** (`text-base`) en inputs móviles y anchos dinámicos de barras de progreso en `style={{ width }}` (no clases Tailwind armadas por concatenación).
 - **Accesibilidad obligatoria:**
@@ -743,7 +743,7 @@ Todo acceso a `localStorage` va en `try/catch`:
 ### Prohibido salvo autorización explícita del encargo
 - Instalar o cambiar dependencias; modificar `package.json`, `vite.config.js`, `eslint.config.js` o los tokens de `src/index.css`.
 - Alterar `AuthProvider`, `RequireAuth`, `session.js` o servicios fuera de lo pedido.
-- Empezar código del panel de **administración** o del **backend**.
+- Modificar código del backend (repositorio separado) o conectar a la API real módulos aún simulados sin encargo explícito.
 
 ---
 
@@ -768,20 +768,23 @@ Todo acceso a `localStorage` va en `try/catch`:
 - **Reglas de contraseña en `ActivarCuenta` y `Seguridad`:** `ActivarCuenta.jsx` (`validateActivation` en `src/lib/validators.js`) ya reutiliza `validateNewPassword` de `src/lib/security.js` (≥ 8 chars, mayúscula, minúscula, número, máximo 72); `validateRegister` permanece sin uso en `validators.js` pendiente de limpieza.
 - En `src/App.jsx`, las rutas `/perfil` y `/perfil/editar` aparecen declaradas dos veces seguidas dentro de `AppShell` (inocuo en React Router).
 - En `src/layouts/AppShell.jsx` (línea 7), existe un `console.log(location.pathname)` de depuración previa.
-- En `src/context/AuthProvider.jsx` (línea 34), `logout()` usa `window.confirm(...)` nativo (candidato futuro a `BottomSheet`).
+- En `src/context/AuthProvider.jsx` (línea 76), `logout()` usa `window.confirm(...)` nativo (candidato futuro a `BottomSheet`).
+- En `index.html`, `<title>` sigue siendo `gym-app` y `<meta name="viewport">` aún no incluye `viewport-fit=cover` (por si se ajusta para `safe-area-inset-bottom` en iOS).
 - En `src/services/classes.js`, `getNextReservation` se conserva exportada aunque `NextClassSection` ahora usa `ReservationsContext`.
 - En `src/services/progress.js`, `getProgress` sigue devolviendo `loggedToday` por compatibilidad aunque `Progreso.jsx` usa `progress.today`.
 
 ### Siguientes pasos previstos en la hoja de ruta
-1. **Lección 10b (Perfil avanzado con backend):** cambio de correo con verificación y gestión de sesiones activas en otros dispositivos.
-2. **Acceso QR en vivo (`/qr`):** sustituir el placeholder actual por pase dinámico.
-3. **Conexión con Backend real (FastAPI + PostgreSQL en Neon):** reemplazar internamente `src/services/` por `fetch`, autenticación en cookies `HttpOnly` e incorporación de TanStack Query.
-4. **PWA:** Web App Manifest, íconos instalables y Service Worker.
+1. **Pasar a la API real módulo por módulo (`VITE_MOCK_MODULES`):** `auth` ya usa la API real; `training` (ejercicios/rutinas) y `analytics` (dashboard) ya tienen contrato y se pueden conmutar quitándolos de `VITE_MOCK_MODULES`; `reception`, `coach` y `owner` se irán conmutando conforme el backend publique sus endpoints.
+2. **Conectar la app del socio con las plataformas de personal:** reemplazar los mocks locales de socio (`routines`, `progress`, `attendance`, `classes`, `gym`, `profile`) para que la rutina asignada por el Coach, las asistencias registradas y las membresías vendidas compartan datos reales.
+3. **Perfil avanzado con backend (Lección 10b):** cambio de correo con verificación y gestión de sesiones activas en otros dispositivos.
+4. **Acceso QR en vivo (`/qr`):** sustituir el placeholder actual por pase dinámico.
+5. **Endurecimiento técnico y PWA:** incorporación de TanStack Query para caché/sincronización, migración de JWT a cookies `HttpOnly`, Web App Manifest, íconos instalables y Service Worker.
 
 ### Decisiones de producto abiertas (preguntar al dueño antes de asumir)
-- ¿Alinear las reglas de contraseña de `validators.js` (Registro) y `security.js` (Seguridad)?
+- **Contrato pendiente en backend:** aprobación/alineación de los endpoints propuestos en `coach` (`/coach/*`) y `owner` (`/owner/*` + campos propuestos en Recepción), regla `409` para coaches con socios al cambiar rol/desactivar, e invalidación inmediata vs por vencimiento de tokens al revocar acceso o cambiar rol.
+- **Unificación visual menor pendiente:** llevar `<Notice>` también a Recepción (`Socios`, `Caja`) y Coach (`Ejercicios`, `Rutinas`, `RutinaDetalle`, `MemberRoutines`).
 - ¿El acceso a `/qr` se queda solo en `Inicio` o también tendrá botón destacado en `TabBar`?
-- ¿Inicio de sesión / registro con Google OAuth al conectar FastAPI?
+- ¿Inicio de sesión / activación con Google OAuth al conectar FastAPI?
 - ¿Soporte de modo oscuro en una iteración futura?
 
 ---
