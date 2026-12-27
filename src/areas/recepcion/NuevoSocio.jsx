@@ -11,6 +11,7 @@ import { createMember } from '../../services/reception'
 import { DOCUMENT_TYPE_OPTIONS, PAYMENT_METHOD_OPTIONS, paymentMethodLabel } from './constants'
 import { formatMoney } from './format'
 import { usePlans } from '../../components/members/usePlans'
+import ActivationTokenBox from '../../components/members/ActivationTokenBox'
 
 const initialValues = {
   documentType: 'DNI',
@@ -81,7 +82,7 @@ function NuevoSocio() {
       setCreated(member)
     } catch (error) {
       if (error.code === 'CONFLICT') {
-        setErrors({ documentNumber: 'Ya existe un socio con ese documento.' })
+        setServerError(error.message)
       } else if (error.code === 'INVALID_DATA' && Object.keys(error.fields).length > 0) {
         const fieldErrors = {}
         for (const [apiField, message] of Object.entries(error.fields)) {
@@ -127,9 +128,14 @@ function NuevoSocio() {
             </p>
           )}
 
+          {created.activationToken && (
+            <ActivationTokenBox token={created.activationToken} expiresAt={created.activationTokenExpiresAt} />
+          )}
+
           <p className="mt-4 text-sm text-slate-600">
             Para entrar a la app, el socio debe tocar <strong>"Activar mi cuenta"</strong> y usar su{' '}
-            {created.documentType === 'DNI' ? 'DNI' : 'documento'} para crear su contraseña.
+            {created.documentType === 'DNI' ? 'DNI' : 'documento'} junto con el token de activación para crear su
+            contraseña.
           </p>
 
           <div className="mt-6 grid gap-3 sm:grid-cols-2">

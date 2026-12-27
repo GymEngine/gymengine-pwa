@@ -30,6 +30,7 @@ export function toMember(item) {
     membershipId: item.membresia_id ?? null,
     planName: item.plan_nombre ?? null,
     frozenUntil: item.congelada_hasta ?? null,
+    pendingActivation: Boolean(item.pendiente_activacion),
   }
 }
 
@@ -94,6 +95,19 @@ export async function createMember({ documentType, documentNumber, firstName, la
     phone: data.telefono,
     status: data.estado,
     membership: data.membresia ? toMembership(data.membresia) : null,
+    activationToken: data.activation_token ?? null,
+    activationTokenExpiresAt: data.activation_token_expira_en ?? null,
+  }
+}
+
+export async function generateActivationToken(memberId) {
+  const data = await request(MODULE, `/reception/socios/${encodeURIComponent(memberId)}/token-activacion`, {
+    method: 'POST',
+  })
+  return {
+    memberId: data.usuario_id,
+    activationToken: data.activation_token,
+    expiresAt: data.expira_en,
   }
 }
 

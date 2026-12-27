@@ -15,6 +15,7 @@ const ERROR_MESSAGES = {
   NETWORK_ERROR: 'No pudimos conectar con el servidor. Revisa tu internet e inténtalo de nuevo.',
   TIMEOUT: 'El servidor está tardando en responder. Inténtalo de nuevo en unos segundos.',
   UNAUTHENTICATED: 'Tu sesión terminó. Inicia sesión de nuevo.',
+  GYM_SUSPENDED: 'La suscripción de este gimnasio está suspendida. Comunícate con administración.',
   FORBIDDEN: 'No tienes permiso para hacer esto.',
   NOT_FOUND: 'No encontramos lo que buscas.',
   CONFLICT: 'Esa acción ya se realizó o choca con otro cambio.',
@@ -46,6 +47,7 @@ export function setUnauthorizedHandler(handler) {
 function codeFromStatus(status) {
   if (status === 400 || status === 422) return 'INVALID_DATA'
   if (status === 401) return 'UNAUTHENTICATED'
+  if (status === 402) return 'GYM_SUSPENDED'
   if (status === 403) return 'FORBIDDEN'
   if (status === 404) return 'NOT_FOUND'
   if (status === 409) return 'CONFLICT'
@@ -72,8 +74,11 @@ function buildError(status, data) {
   // Si el servidor algún día manda { detail: { code, message } }, lo respetamos
   const code = hasCustomError && typeof detail.code === 'string' ? detail.code : codeFromStatus(status)
   const serverMessage = hasCustomError && typeof detail.message === 'string' ? detail.message : null
+  const stringDetail = typeof detail === 'string' && detail.trim() !== '' && [400, 402, 409].includes(status)
+    ? detail.trim()
+    : null
 
-  return new ApiError(code, ERROR_MESSAGES[code] ?? serverMessage ?? ERROR_MESSAGES.UNKNOWN, {
+  return new ApiError(code, stringDetail ?? ERROR_MESSAGES[code] ?? serverMessage ?? ERROR_MESSAGES.UNKNOWN, {
     status,
     fields: fieldsFrom(detail),
     detail,

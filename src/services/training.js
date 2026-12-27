@@ -70,12 +70,13 @@ function toRoutine(item) {
   }
 }
 
-// De qué sitio es el enlace del video (el contrato guarda "video_plataforma"; los valores válidos son una SUPOSICIÓN)
+// De qué sitio es el enlace del video (valores válidos del CHECK en NeonDB: TIKTOK, YOUTUBE, INSTAGRAM, OTRO)
 function videoPlatformFor(url) {
   try {
     const host = new URL(url).hostname.toLowerCase()
     if (host.includes('youtube.com') || host === 'youtu.be') return 'YOUTUBE'
-    if (host.includes('vimeo.com')) return 'VIMEO'
+    if (host.includes('tiktok.com')) return 'TIKTOK'
+    if (host.includes('instagram.com')) return 'INSTAGRAM'
   } catch {
     // la pantalla ya validó el enlace; si algo raro llega, se manda como "OTRO"
   }
@@ -130,7 +131,7 @@ export async function listRoutines({ memberId = '', onlyTemplates = false } = {}
   if (memberId) params.set('usuario_id', memberId)
   if (onlyTemplates) params.set('solo_plantillas', 'true')
   const text = params.toString()
-  const items = await request(MODULE, text ? `/routines/?${text}` : '/routines/')
+  const items = await request(MODULE, text ? `/routines?${text}` : '/routines')
   return items.map(toRoutineSummary)
 }
 
@@ -140,7 +141,7 @@ export async function getRoutine(routineId) {
 
 // El formulario guarda todo como texto; la API espera números en series y descanso
 export async function createRoutine({ name, isTemplate, memberId, startsAt, days }) {
-  const data = await request(MODULE, '/routines/', {
+  const data = await request(MODULE, '/routines', {
     method: 'POST',
     body: {
       nombre: name.trim(),
@@ -172,7 +173,7 @@ export async function deleteRoutine(routineId) {
 // El contrato no tiene un endpoint de asignar: son DOS peticiones y no son atómicas (si falla la segunda, no se crea nada).
 export async function assignRoutine({ templateId, memberId, startsAt }) {
   const template = await request(MODULE, `/routines/${encodeURIComponent(templateId)}`)
-  const data = await request(MODULE, '/routines/', {
+  const data = await request(MODULE, '/routines', {
     method: 'POST',
     body: {
       nombre: template.nombre,

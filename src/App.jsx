@@ -148,8 +148,6 @@ function App() {
                 <Route path="/progreso" element={<Progreso />} />
                 <Route path="/perfil" element={<Perfil />} />
                 <Route path="/perfil/editar" element={<EditarPerfil />} />
-                <Route path="/perfil" element={<Perfil />} />
-                <Route path="/perfil/editar" element={<EditarPerfil />} />
                 <Route path="/perfil/membresia" element={<Membresia />} />
                 <Route path="/perfil/pagos" element={<Pagos />} />
                 <Route path="/perfil/pagos/:pagoId" element={<PagoDetalle />} />

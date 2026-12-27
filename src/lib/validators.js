@@ -35,11 +35,18 @@ export function validateLogin({ identifier, password }) {
   return errors
 }
 
-export function validateActivation({ identifier, password, confirmPassword, acceptsPrivacy }) {
+export function validateActivation({ identifier, activationToken, password, confirmPassword, acceptsPrivacy }) {
   const errors = {}
 
   const identifierError = validateIdentifier(identifier)
   if (identifierError) errors.identifier = identifierError
+
+  const token = String(activationToken ?? '').trim()
+  if (!token) {
+    errors.activationToken = 'Ingresa el token de activación que te dio recepción'
+  } else if (token.length < 16 || token.length > 256) {
+    errors.activationToken = 'El token debe tener entre 16 y 256 caracteres'
+  }
 
   if (validateNewPassword(password)) {
     errors.password = 'Usa 8 o más caracteres, con mayúscula, minúscula y número'
