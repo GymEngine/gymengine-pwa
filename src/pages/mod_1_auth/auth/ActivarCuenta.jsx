@@ -2,14 +2,20 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import AuthLayout from '../../../layouts/AuthLayout'
 import FormField from '../../../components/FormField'
+import SelectField from '../../../components/SelectField'
 import SubmitButton from '../../../components/SubmitButton'
 import PasswordStrength from '../../../components/PasswordStrength'
 import { useAuth } from '../../../hooks/useAuth'
+import { DOCUMENT_TYPE_OPTIONS } from '../../../lib/documents'
 import { homeForRole } from '../../../lib/roles'
 import { validateActivation } from '../../../lib/validators'
 
+const DOCUMENT_OPTIONS = [{ value: '', label: 'Detectar automáticamente' }, ...DOCUMENT_TYPE_OPTIONS]
+
 const initialValues = {
   identifier: '',
+  documentType: '',
+  activationToken: '',
   password: '',
   confirmPassword: '',
   acceptsPrivacy: false,
@@ -75,6 +81,25 @@ function ActivarCuenta() {
           error={errors.identifier}
           placeholder="Tu DNI o correo"
           autoComplete="username"
+        />
+
+        <SelectField
+          label="Tipo de documento (opcional)"
+          name="documentType"
+          value={values.documentType}
+          onChange={handleChange}
+          options={DOCUMENT_OPTIONS}
+        />
+
+        <FormField
+          label="Token de activación"
+          name="activationToken"
+          value={values.activationToken}
+          onChange={handleChange}
+          onBlur={handleBlur}
+          error={errors.activationToken}
+          placeholder="Pega el código que te entregó recepción"
+          autoComplete="one-time-code"
         />
 
         <div>

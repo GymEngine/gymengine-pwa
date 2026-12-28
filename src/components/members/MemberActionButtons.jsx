@@ -1,4 +1,4 @@
-import { RefreshCw, Snowflake, X } from 'lucide-react'
+import { KeyRound, RefreshCw, Snowflake, X } from 'lucide-react'
 
 function ActionButton({ icon: Icon, label, onClick, tone = 'brand' }) {
   const colors = tone === 'danger' ? 'text-red-700 ring-red-200' : 'text-brand-700 ring-brand-100'
@@ -14,18 +14,20 @@ function ActionButton({ icon: Icon, label, onClick, tone = 'brand' }) {
   )
 }
 
-// Los tres botones de una membresía: Renovar, Congelar y Anular. Los usan Recepción y el Dueño.
-// onAction recibe 'renew' | 'freeze' | 'cancel'. Cada pantalla decide qué hacer con eso (normalmente abrir un diálogo).
+// Los botones de acción de un socio: Renovar, Congelar, Anular y (si aún no activó su cuenta) Regenerar token.
+// onAction recibe 'renew' | 'freeze' | 'cancel' | 'token'. Cada pantalla decide qué hacer (normalmente abrir un diálogo).
 function MemberActionButtons({ member, onAction }) {
   // Anular y congelar necesitan el id de la membresía; si la API no lo manda, no se ofrecen
-  const canFreeze = member.membershipId && member.isActive && !member.frozenUntil
+  const canFreeze = Boolean(member.membershipId && member.isActive && !member.frozenUntil)
   const canCancel = Boolean(member.membershipId)
+  const canGenerateToken = Boolean(member.pendingActivation)
 
   return (
     <>
       <ActionButton icon={RefreshCw} label="Renovar" onClick={() => onAction('renew')} />
       {canFreeze && <ActionButton icon={Snowflake} label="Congelar" onClick={() => onAction('freeze')} />}
       {canCancel && <ActionButton icon={X} label="Anular" tone="danger" onClick={() => onAction('cancel')} />}
+      {canGenerateToken && <ActionButton icon={KeyRound} label="Token" onClick={() => onAction('token')} />}
     </>
   )
 }

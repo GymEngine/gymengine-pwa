@@ -186,7 +186,7 @@ export async function login(identifier, password) {
 const ACTIVATION_REJECTED = ['NOT_FOUND', 'CONFLICT', 'INVALID_DATA', 'UNAUTHENTICATED', 'FORBIDDEN']
 
 // Primera vez del socio: recepción creó su cuenta; aquí define su contraseña y acepta el tratamiento de datos.
-export async function activateAccount({ identifier, password, acceptsPrivacy }) {
+export async function activateAccount({ identifier, documentType, activationToken, password, acceptsPrivacy }) {
   if (USE_MOCK) return mockActivate(identifier, password)
 
   try {
@@ -195,6 +195,8 @@ export async function activateAccount({ identifier, password, acceptsPrivacy }) 
       auth: false,
       body: {
         identificador: normalizeIdentifier(identifier),
+        ...(documentType ? { tipo_documento: documentType } : {}),
+        activation_token: activationToken.trim(),
         password,
         acepta_datos_ley_29733: acceptsPrivacy,
       },
